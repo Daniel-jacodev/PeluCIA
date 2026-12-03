@@ -1,4 +1,5 @@
 import { apiUrl } from "../services/api.js";
+import { usesLocalData } from "../services/adminApi.js";
 
 const ICONE_CADEADO = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`;
 
@@ -104,41 +105,36 @@ async function enviarLogin(form) {
   feedback.className = "admin-feedback login-feedback";
 
   try {
-    const resposta = await fetch(apiUrl("/api/auth/login"), {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        email,
-        senha,
-        tipo,
-      }),
-    });
+    const administrador = tipo === "administrador";
+    let destino = administrador ? "/admin" : "/";
 
-    const resultado = await resposta.json().catch(() => ({}));
-
-    if (!resposta.ok) {
-      throw new Error(resultado.message || "Erro ao entrar.");
-    }
-
-    if (tipo === "administrador") {
-      localStorage.setItem("adminToken", resultado.token);
-      if (lembrar) {
-        localStorage.setItem(`loginEmail-${tipo}`, email);
-      } else {
-        localStorage.removeItem(`loginEmail-${tipo}`);
-      }
-      window.location.href = "/admin";
+    if (import.meta.env.DEV && usesLocalData()) {
+      const { loginLocal } = await import("../dev/session.js");
+      loginLocal(email, senha, administrador ? "admin" : "voluntario");
+      destino = administrador ? "/admin" : "/area-voluntario";
     } else {
-      localStorage.setItem("voluntarioToken", resultado.token);
-      if (lembrar) {
-        localStorage.setItem(`loginEmail-${tipo}`, email);
-      } else {
-        localStorage.removeItem(`loginEmail-${tipo}`);
+      const resposta = await fetch(apiUrl("/api/auth/login"), {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ email, senha, tipo }),
+      });
+
+      const resultado = await resposta.json().catch(() => ({}));
+      if (!resposta.ok) {
+        throw new Error(resultado.message || "Erro ao entrar.");
       }
-      window.location.href = "/";
+
+      localStorage.setItem(administrador ? "adminToken" : "voluntarioToken", resultado.token);
     }
+
+    if (lembrar) {
+      localStorage.setItem(`loginEmail-${tipo}`, email);
+    } else {
+      localStorage.removeItem(`loginEmail-${tipo}`);
+    }
+    window.location.href = destino;
   } catch (erro) {
     feedback.textContent = erro.message || "Não foi possível conectar ao servidor.";
     feedback.className = "admin-feedback login-feedback erro";

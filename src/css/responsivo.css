@@ -193,7 +193,6 @@ svg {
 }
 
 .login-page,
-.admin-page,
 #app {
   min-width: 0;
   width: 100%;
@@ -421,19 +420,6 @@ svg {
     padding: 20px 16px;
   }
 
-  .admin-hero-card {
-    width: 100%;
-  }
-
-  .admin-tabs {
-    width: 100%;
-  }
-
-  .admin-card,
-  .admin-resumo-card {
-    min-width: 0;
-  }
-
   .noticia-modal {
     width: calc(100% - 24px);
     padding: 20px 16px;
@@ -526,17 +512,5 @@ svg {
 
   .inscricao h2 {
     font-size: 26px;
-  }
-
-  .admin-hero-card h1 {
-    font-size: 28px;
-  }
-
-  .admin-card {
-    border-radius: 14px;
-  }
-
-  .admin-list-item {
-    width: 100%;
   }
 }
