@@ -6,9 +6,9 @@ import {
 export function renderSobrePage() {
   return `
     ${renderPageHeader({
-      title: "Sobre a Pelu&Cia",
+      title: "Sobre o PeluCIA",
       subtitle:
-        "Um projeto social da Universidade Federal do Ceará - Campus Quixadá, dedicado ao resgate e adoção responsável de animais desde 2021.",
+        "Um projeto social feito por estudantes da UFC - Campus Quixadá, dedicado ao cuidado dos animais desde 2025.",
     })}
 
     <section class="nossa-historia">
@@ -20,24 +20,24 @@ export function renderSobrePage() {
           })}
 
           <p>
-            O PeluCIA nasceu dentro do campus UFC Quixadá com o propósito de cuidar dos animais que foram abandonados. Oferecendo carinho, alimento e uma vida mais tranquila. Frequentemente nos deparamos com cães e gatos que chegaram até a UFC sem lar, muitas vezes doentes, com fome ou precisando de atenção.
+            O PeluCIA nasceu em Outubro de 2025, a partir da iniciativa de estudantes da UFC - Campus Quixadá, que se mobilizaram para cuidar da Pretinha, uma cadela do campus que estava doente e precisava de atenção e tratamento. O que começou como uma ação de cuidado com um único animal se expandiu, tornando-se uma iniciativa dedicada à proteção e ao bem-estar de todos os animais que vivem no campus.
           </p>
 
           <p>
-            Nossa ação é construída no cuidado contínuo, alimentação, busca de tratamento veterinário, acompanhamento diário e sempre que possível, trabalhamos para encontrar lares responsáveis e cheios de afeto para esses animais.
+            Nossa ação é baseada no cuidado contínuo, por meio da alimentação, vacinação, busca por tratamento veterinário e acompanhamento diário. Além disso, sempre que possível, trabalhamos para encontrar lares responsáveis, seguros e cheios de afeto para esses animais.
           </p>
 
           <p>
-            Para nós cada animal cuidado, cada adoção realizada e cada vida transformada reforça o motivo de continuarmos.
+            Acreditamos que cada animal cuidado, cada adoção realizada e cada vida transformada reforçam o propósito da nossa iniciativa e nos motivam a continuar.
           </p>
 
           <p>
-            O campus acaba sendo apenas o ponto de encontro. O verdadeiro objetivo é garantir que esses animais deixem de ser invisíveis e passem a fazer parte de uma família.
+            O campus é o nosso ponto de encontro, mas nossa missão vai além dos espaços da universidade. Queremos combater a invisibilidade e o abandono, proporcionando a esses animais uma vida digna, segura e repleta de carinho. O que começou com a Pretinha hoje representa o compromisso coletivo com todos os animais do campus.
           </p>
         </div>
 
         <div class="historia-imagem">
-          <img src="https://images.unsplash.com/photo-1596854407944-bf87f6fdd49e?auto=format&fit=crop&w=920&q=80" alt="Gatinho preto resgatado pela Pelu&Cia olhando entre as grades">
+          <img src="/images/noticias/pretinha.jpg" alt="Pretinha, cadela acolhida pela Pelu&Cia">
         </div>
       </div>
     </section>

@@ -1,10 +1,10 @@
 import pool from "../config/db.js";
 
-const camposNoticia = 'id, titulo, foto, resumo, noticia, data, tipo, autor, criado_em';
+const camposNoticia = 'id, titulo, titulo_destaque, foto, resumo, noticia, data, tipo, autor, criado_em';
 
 export async function criarNoticia(dados) {
   const { titulo, foto, resumo, noticia, data, tipo, autor } = dados;
-  const result = await pool.query(
+   const result = await pool.query(
     `INSERT INTO noticias (titulo, foto, resumo, noticia, data, tipo, autor)
      VALUES ($1, $2, $3, $4, $5, $6, $7)
      RETURNING ${camposNoticia}`,

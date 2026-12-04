@@ -74,7 +74,7 @@ function renderizarDestaque(noticia) {
     </div>
 
     <div class="texto-destaque">
-      <h2>${escaparHTML(noticia.titulo)}</h2>
+      <h2>${escaparHTML(noticia.titulo_destaque || noticia.titulo)}</h2>
       <p class="data destaque-data">
         <span>${ICONE_CALENDARIO} ${formatarData(noticia.data)}</span>
         <span>${ICONE_USUARIO} ${escaparHTML(noticia.autor || "Equipe Pelu&Cia")}</span>

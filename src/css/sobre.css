@@ -14,11 +14,17 @@
   overflow: hidden;
 }
 
+.nossa-historia .container,
+.nosso-impacto .container,
+.faca-parte .container {
+  width: min(91%, 1180px);
+}
+
 .historia-conteudo {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
-  gap: 60px;
+  gap: 40px;
 }
 
 .historia-texto h2 {
@@ -132,7 +138,8 @@
 }
 
 .faca-parte-conteudo p {
-  margin: 0 338px 22px;
+  max-width: 700px;
+  margin: 0 auto 22px;
   color: var(--branco);
   font-size: 16px;
   line-height: 28px;

@@ -10,7 +10,10 @@ import {
 
 export async function criarVoluntarioController(req, res) {
   try {
-    const voluntario = await cadastrarVoluntario(req.body);
+    const voluntario = await cadastrarVoluntario(
+      req.body,
+      req.path !== "/admin",
+    );
     res.status(201).json({ sucesso: true, data: voluntario });
   } catch (err) {
     const status = err.status || 500;

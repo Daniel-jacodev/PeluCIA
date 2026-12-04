@@ -1,12 +1,16 @@
-import { configurarBotaoCopiarPix } from "./actions.js";
+import {
+  configurarBotaoCopiarPix,
+  configurarModaisPix,
+} from "./actions.js";
 import {
   renderizarHistorico,
+  renderizarDetalhesPix,
   renderizarPix,
   renderizarResumo,
   renderizarTransferencia,
   atualizarSaldoDestaque,
 } from "./renderers.js";
-import { API_CONTAS_URL, API_DOACOES_URL } from "./shared.js";
+import { API_CONTAS_URL, API_DOACOES_URL, DOACOES_PADRAO } from "./shared.js";
 
 const CONTAS_EXEMPLO = [
   {
@@ -58,46 +62,48 @@ export async function carregarDadosAjudar() {
   const historicoContainer = document.getElementById("historicoContas");
   const pixConteudo = document.querySelector(".conteudo-pix");
   const transferenciaConteudo = document.querySelector(".conteudo-transferencia");
+  const pixModalConteudo = document.getElementById("pixModalConteudo");
 
-  if (!resumoContainer || !historicoContainer || !pixConteudo || !transferenciaConteudo) {
+  if (
+    !resumoContainer ||
+    !historicoContainer ||
+    !pixConteudo ||
+    !transferenciaConteudo ||
+    !pixModalConteudo
+  ) {
     return;
   }
 
-  await Promise.all([
-    carregarDoacoes(pixConteudo, transferenciaConteudo),
-    carregarContas(resumoContainer, historicoContainer),
-  ]);
-}
+  configurarModaisPix();
+  pixConteudo.innerHTML = renderizarPix(DOACOES_PADRAO);
+  transferenciaConteudo.innerHTML = renderizarTransferencia(DOACOES_PADRAO);
+  configurarBotaoCopiarPix();
 
-async function carregarDoacoes(pixConteudo, transferenciaConteudo) {
   try {
-    const resposta = await fetch(API_DOACOES_URL, { cache: "no-store" });
-    const resultado = await resposta.json();
-    if (!resposta.ok || !resultado.sucesso) {
-      throw new Error("Erro ao buscar dados de doação.");
-    }
-    if (!pixConteudo.isConnected) return;
-    pixConteudo.innerHTML = renderizarPix(resultado.data);
-    transferenciaConteudo.innerHTML = renderizarTransferencia(resultado.data);
-    configurarBotaoCopiarPix();
-  } catch {
-    if (!pixConteudo.isConnected) return;
-    const indisponivel = '<p role="status">Dados de doação indisponíveis. Atualize a página para tentar novamente.</p>';
-    pixConteudo.innerHTML = indisponivel;
-    transferenciaConteudo.innerHTML = indisponivel;
-  }
-}
+    const [respostaContas, respostaDoacoes] = await Promise.all([
+      fetch(API_CONTAS_URL),
+      fetch(API_DOACOES_URL),
+    ]);
+    const resultadoContas = await respostaContas.json();
+    const resultadoDoacoes = await respostaDoacoes.json();
 
-async function carregarContas(resumoContainer, historicoContainer) {
-  try {
-    const resposta = await fetch(API_CONTAS_URL);
-    const resultado = await resposta.json();
-    if (!resposta.ok || !resultado.sucesso) {
-      throw new Error("Erro ao buscar contas.");
+    if (!respostaContas.ok || !resultadoContas.sucesso) {
+      throw new Error(resultadoContas.message || "Erro ao buscar contas.");
     }
-    if (!resumoContainer.isConnected) return;
-    const contas = resultado.data;
+
+    if (!respostaDoacoes.ok || !resultadoDoacoes.sucesso) {
+      throw new Error(resultadoDoacoes.message || "Erro ao buscar dados de doação.");
+    }
+
+    const contas = resultadoContas.data;
+    const doacoes = resultadoDoacoes.data;
     const resumo = calcularResumo(contas);
+
+    pixConteudo.innerHTML = renderizarPix(doacoes);
+    pixModalConteudo.innerHTML = renderizarDetalhesPix(doacoes);
+    configurarBotaoCopiarPix();
+
+    transferenciaConteudo.innerHTML = renderizarTransferencia(doacoes);
     resumoContainer.innerHTML = renderizarResumo(resumo);
     atualizarSaldoDestaque(resumo, contas);
 
@@ -108,10 +114,12 @@ async function carregarContas(resumoContainer, historicoContainer) {
     }
 
     historicoContainer.innerHTML = renderizarHistorico(contas);
-  } catch {
-    if (!resumoContainer.isConnected) return;
+  } catch (erro) {
     resumoContainer.innerHTML = renderizarResumo(RESUMO_EXEMPLO);
     historicoContainer.innerHTML = renderizarHistorico(CONTAS_EXEMPLO);
+    pixConteudo.innerHTML = renderizarPix(DOACOES_PADRAO);
+    configurarBotaoCopiarPix();
+    transferenciaConteudo.innerHTML = renderizarTransferencia(DOACOES_PADRAO);
     const saldoTopo = document.getElementById("saldoAtualCaixa");
     if (saldoTopo) {
       saldoTopo.textContent = "Indisponível";

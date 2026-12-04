@@ -15,7 +15,7 @@
   --azul-transp: #4f9ce473;
   --amarelo-transp: #ffecb3af;
   --azul-claro: #eef6ff;
-  --fonte-principal: "Poppins", Arial, Helvetica, sans-serif;
+  --fonte-principal: "Montserrat", Arial, Helvetica, sans-serif;
   --texto-xs: 13px;
   --texto-sm: 16px;
   --texto-base: 16px;
@@ -99,7 +99,7 @@ a {
   color: var(--branco);
   font-size: 16px;
   max-width: 840px;
-  margin: 0 325px;
+  margin: 0 auto;
   line-height: 1.5;
 }
 

@@ -32,7 +32,6 @@ function renderFormLogin(tipo) {
 
       <button type="submit" class="btn-submit">Entrar</button>
       <p class="admin-feedback login-feedback" id="feedbackLogin-${tipo}" role="status" aria-live="polite"></p>
-      <button type="button" class="login-voltar" data-login-view="escolha">← Voltar</button>
     </form>
   `;
 }
@@ -88,6 +87,8 @@ export function renderLoginPage(state = {}) {
           </div>` : renderKeycloakAccess(state)}
         </div>
 
+        <button type="button" class="login-voltar" data-login-view="escolha" hidden>Voltar</button>
+
         <div class="login-aviso" id="loginAviso">
           ${ICONE_USUARIOS}
           <p>
@@ -96,6 +97,15 @@ export function renderLoginPage(state = {}) {
           </p>
         </div>
       </div>
+
+      <dialog class="login-recuperar-dialog" aria-labelledby="loginRecuperarTitulo" aria-describedby="loginRecuperarDescricao">
+        <h2 id="loginRecuperarTitulo">Recuperar senha</h2>
+        <p id="loginRecuperarDescricao">Deseja enviar uma nova senha para o email que você se cadastrou para redefinir sua senha atual ?</p>
+        <div class="login-recuperar-acoes">
+          <button type="button" class="login-recuperar-sim" data-recuperar-confirmar>Sim</button>
+          <button type="button" class="login-recuperar-cancelar" data-recuperar-cancelar>Cancelar</button>
+        </div>
+      </dialog>
     </section>
   `;
 }
@@ -107,6 +117,7 @@ function mostrarView(nome) {
 
   const subtitulo = document.getElementById("loginSubtitulo");
   const aviso = document.getElementById("loginAviso");
+  const botaoVoltar = document.querySelector(".login-voltar");
 
   if (subtitulo) {
     subtitulo.textContent = SUBTITULOS[nome];
@@ -114,6 +125,10 @@ function mostrarView(nome) {
 
   if (aviso) {
     aviso.hidden = nome !== "escolha";
+  }
+
+  if (botaoVoltar) {
+    botaoVoltar.hidden = nome === "escolha";
   }
 }
 
@@ -197,10 +212,28 @@ export function initLoginPage() {
       enviarLogin(form);
     });
   });
+  
+  const recuperarDialog = document.querySelector(".login-recuperar-dialog");
 
-  document.querySelectorAll(".login-esqueci").forEach((link) => {
-    link.addEventListener("click", () => {
-      window.location.href = RECUPERACAO_ACESSO;
+  document.querySelectorAll(".login-esqueci").forEach((botao) => {
+    botao.addEventListener("click", () => {
+      recuperarDialog.showModal();
     });
   });
+
+  recuperarDialog.querySelector("[data-recuperar-cancelar]").addEventListener("click", () => {
+    recuperarDialog.close();
+  });
+
+  recuperarDialog.querySelector("[data-recuperar-confirmar]").addEventListener("click", () => {
+    recuperarDialog.close();
+    window.location.href = RECUPERACAO_ACESSO;
+  });
+
+  recuperarDialog.addEventListener("click", (event) => {
+    if (event.target === recuperarDialog) {
+      recuperarDialog.close();
+    }
+  });
 }
+

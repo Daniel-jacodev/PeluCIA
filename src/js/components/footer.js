@@ -12,7 +12,7 @@ export function renderFooter() {
           </div>
 
           <p>
-            Projeto social da UFC Quixadá voltado ao cuidado e ao bem-estar dos animais que residem no campus.
+           Iniciativa social criada por estudantes da UFC - Campus Quixadá, dedicada ao cuidado e ao bem-estar dos animais que vivem no campus.
           </p>
         </div>
 

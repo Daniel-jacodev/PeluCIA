@@ -5,8 +5,14 @@ export async function createSchema(pool) {
       nome VARCHAR(255) NOT NULL,
       email VARCHAR(255) NOT NULL UNIQUE,
       telefone VARCHAR(20) NOT NULL,
-      idade INTEGER NOT NULL CHECK (idade >= 16),
+      idade INTEGER CHECK (idade >= 16),
       disponibilidade VARCHAR(50) NOT NULL,
+      instagram VARCHAR(255),
+      profissao VARCHAR(255),
+      endereco TEXT,
+      experiencia TEXT,
+      motivacao TEXT,
+      termos BOOLEAN NOT NULL DEFAULT FALSE,
       criado_em TIMESTAMP DEFAULT NOW()
     )
   `);
@@ -18,7 +24,17 @@ export async function createSchema(pool) {
 
   await pool.query(`
     ALTER TABLE voluntarios
-    DROP COLUMN IF EXISTS profissao;
+    ALTER COLUMN idade DROP NOT NULL
+  `);
+
+  await pool.query(`
+    ALTER TABLE voluntarios
+    ADD COLUMN IF NOT EXISTS instagram VARCHAR(255),
+    ADD COLUMN IF NOT EXISTS profissao VARCHAR(255),
+    ADD COLUMN IF NOT EXISTS endereco TEXT,
+    ADD COLUMN IF NOT EXISTS experiencia TEXT,
+    ADD COLUMN IF NOT EXISTS motivacao TEXT,
+    ADD COLUMN IF NOT EXISTS termos BOOLEAN NOT NULL DEFAULT FALSE
   `);
 
   await pool.query(`
@@ -62,6 +78,7 @@ export async function createSchema(pool) {
     CREATE TABLE IF NOT EXISTS noticias (
       id SERIAL PRIMARY KEY,
       titulo VARCHAR(255) NOT NULL UNIQUE,
+      titulo_destaque TEXT,
       foto TEXT NOT NULL,
       resumo TEXT NOT NULL,
       noticia TEXT NOT NULL,
@@ -74,6 +91,7 @@ export async function createSchema(pool) {
   await pool.query(`
     ALTER TABLE noticias
       ALTER COLUMN foto TYPE TEXT,
+      ADD COLUMN IF NOT EXISTS titulo_destaque TEXT,
       ADD COLUMN IF NOT EXISTS autor VARCHAR(255)
   `);
 

@@ -52,7 +52,7 @@ const routes = {
   },
   '/login': {
     render: renderLoginPage,
-    title: 'Pelu&Cia - Login',
+    title: 'PeluCia',
     afterRender: initLoginPage,
   },
   '/admin': {

@@ -9,7 +9,7 @@ export function renderHomePage() {
         <div class="hero-texto">
           <h1>Transforme uma vida com amor e carinho</h1>
           <p>
-           PeluCia é um projeto social da UFC - Campus Quixadá dedicado ao cuidado de animais do campus. Fazemos a diferença na vida de cães e gatos vacinando, alimentando e garantindo o bem estar deles.
+           O PeluCIA é uma iniciativa social criada por estudantes da UFC - Campus Quixadá, dedicada ao cuidado e à proteção dos animais que vivem no campus. Por meio de ações de alimentação, doações, vacinação e cuidados com a saúde, buscamos promover o bem-estar e proporcionar uma melhor qualidade de vida aos cães e gatos do campus.
           </p>
 
           <div class="hero-botoes">
@@ -54,7 +54,7 @@ export function renderHomePage() {
           <input placeholder="seu@email.com" type="email" id="email" name="email" required>
 
           <label for="subject">Assunto</label>
-          <input placeholder="Adicione o assunto ao qual você deseja falar" type="text" id="subject" name="subject" maxlength="200" required>
+          <input placeholder="Adicione o assunto ao qual você deseja falar" type="text" id="subject" name="subject" required>
 
           <label for="message">Mensagem</label>
           <textarea placeholder="Escreva sua mensagem aqui..." id="message" name="message" required></textarea>
@@ -64,6 +64,23 @@ export function renderHomePage() {
         </form>
       </div>
     </section>
+
+    <dialog
+      class="contato-modal"
+      id="contatoSucessoModal"
+      aria-labelledby="contatoSucessoTitulo"
+      aria-describedby="contatoSucessoDescricao"
+    >
+      <div class="contato-modal-icone" aria-hidden="true">
+        <svg viewBox="0 0 24 24" focusable="false">
+          <circle cx="12" cy="12" r="10" fill="currentColor"></circle>
+          <path d="m8 12 2.5 2.5L16.5 9" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+      </div>
+      <h2 id="contatoSucessoTitulo">Mensagem enviada com sucesso!</h2>
+      <p id="contatoSucessoDescricao">Aguarde o retorno da equipe PeluCIA.</p>
+      <button class="contato-modal-fechar" type="button" data-fechar-contato autofocus>Fechar</button>
+    </dialog>
   `;
 }
 
@@ -80,7 +97,6 @@ function formatarData(data) {
   return new Intl.DateTimeFormat("pt-BR", {
     day: "numeric",
     month: "long",
-    year: "numeric",
     timeZone: "UTC",
   }).format(new Date(data));
 }
@@ -91,7 +107,7 @@ function renderizarNoticiaHome(noticia) {
       <img src="${escaparHTML(noticia.foto)}" alt="${escaparHTML(noticia.titulo)}">
       <div class="card-texto">
         <span class="categoria">${escaparHTML(noticia.tipo)}</span>
-        <h3>${escaparHTML(noticia.titulo)}</h3>
+        <h3>${escaparHTML(noticia.titulo_destaque || noticia.titulo)}</h3>
         <p class="data">${formatarData(noticia.data)}</p>
         <p>${escaparHTML(noticia.resumo)}</p>
         <a href="/noticias" class="btn-card">Ler mais</a>
@@ -104,49 +120,20 @@ export async function initHomePage() {
   const lista = document.getElementById("homeNoticias");
   const formContato = document.getElementById("formContatoHome");
   const feedbackContato = document.getElementById("feedbackContatoHome");
-
-  formContato?.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const botaoEnviar = formContato.querySelector('button[type="submit"]');
-    botaoEnviar.disabled = true;
-    feedbackContato.textContent = "Salvando mensagem...";
-    feedbackContato.className = "feedback-form";
-
-    try {
-      const resposta = await fetch(apiUrl("/api/contato"), {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          nome: document.getElementById("name").value,
-          email: document.getElementById("email").value,
-          assunto: document.getElementById("subject").value,
-          mensagem: document.getElementById("message").value,
-        }),
-      });
-
-      const resultado = await resposta.json();
-
-      if (resposta.ok) {
-        feedbackContato.textContent = "Mensagem salva com sucesso.";
-        feedbackContato.className = "feedback-form feedback-sucesso";
-        formContato.reset();
-      } else {
-        feedbackContato.textContent = resultado.message || "Erro ao salvar mensagem.";
-        feedbackContato.className = "feedback-form feedback-erro";
-      }
-    } catch (_erro) {
-      feedbackContato.textContent = "Não foi possível conectar ao servidor.";
-      feedbackContato.className = "feedback-form feedback-erro";
-    } finally {
-      botaoEnviar.disabled = false;
-    }
-  });
+  const contatoSucessoModal = document.getElementById("contatoSucessoModal");
 
   if (!lista) {
     return;
   }
+
+  contatoSucessoModal.querySelector("[data-fechar-contato]").addEventListener("click", () => {
+    contatoSucessoModal.close();
+  });
+  contatoSucessoModal.addEventListener("click", (event) => {
+    if (event.target === contatoSucessoModal) {
+      contatoSucessoModal.close();
+    }
+  });
 
   try {
     const resposta = await fetch(apiUrl("/api/noticias"), { signal: AbortSignal.timeout(3000) });
@@ -175,4 +162,43 @@ export async function initHomePage() {
       .map(renderizarNoticiaHome)
       .join("");
   }
+
+  formContato?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const botaoEnviar = formContato.querySelector('button[type="submit"]');
+    botaoEnviar.disabled = true;
+    feedbackContato.textContent = "Salvando mensagem...";
+    feedbackContato.className = "feedback-form";
+
+    try {
+      const resposta = await fetch(apiUrl("/api/contato"), {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          nome: document.getElementById("name").value,
+          email: document.getElementById("email").value,
+          mensagem: document.getElementById("message").value,
+        }),
+      });
+
+      const resultado = await resposta.json();
+
+      if (resposta.ok) {
+        feedbackContato.textContent = "";
+        feedbackContato.className = "feedback-form";
+        formContato.reset();
+        contatoSucessoModal.showModal();
+      } else {
+        feedbackContato.textContent = resultado.message || "Erro ao salvar mensagem.";
+        feedbackContato.className = "feedback-form feedback-erro";
+      }
+    } catch (_erro) {
+      feedbackContato.textContent = "Não foi possível conectar ao servidor.";
+      feedbackContato.className = "feedback-form feedback-erro";
+    } finally {
+      botaoEnviar.disabled = false;
+    }
+  });
 }

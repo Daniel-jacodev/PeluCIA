@@ -1,4 +1,6 @@
 import { renderPageHeader } from "../../components/titles.js";
+import { renderizarDetalhesPix } from "./renderers.js";
+import { DOACOES_PADRAO, escaparHTML } from "./shared.js";
 
 export function renderAjudarPage() {
   return `
@@ -16,9 +18,9 @@ export function renderAjudarPage() {
         veterinárias para todos eles.
       </p>
 
-      <a href="#doacao" class="botao-azul">
+      <button type="button" class="botao-azul" data-abrir-modal-pix>
         <img src="/images/ajudar/coracao.webp" alt=""> Fazer uma Doação
-      </a>
+      </button>
     </section>
 
     <section class="estatisticas">
@@ -48,11 +50,47 @@ export function renderAjudarPage() {
 
       <div class="conteudos-abas">
         <div class="conteudo conteudo-pix">
-          <p role="status">Carregando dados de doação…</p>
+          <h2>Doação via PIX</h2>
+          <p>Forma mais rápida e prática de ajudar</p>
+          <p class="rotulo-pix">Copie a chave pix e doe:</p>
+          <div class="chave-pix">${escaparHTML(DOACOES_PADRAO.pix_chave)}</div>
+          <button type="button" class="botao-copiar" id="copiarPixButton" data-pix-key="${escaparHTML(DOACOES_PADRAO.pix_chave)}">Copiar chave PIX</button>
+          <div class="favorecido"><strong>Favorecido:</strong> ${escaparHTML(DOACOES_PADRAO.pix_favorecido)}</div>
         </div>
 
         <div class="conteudo conteudo-transferencia">
-          <p role="status">Carregando dados de doação…</p>
+          <div class="icone-titulo" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M3 21h18M5 18h14M6 10h12M12 3l8 5H4l8-5Z"/><path d="M7 10v8M12 10v8M17 10v8"/></svg>
+          </div>
+          <h2>Doação via Transferência Bancária</h2>
+          <p>Dados para depósito ou transferência</p>
+
+          <div class="dados-banco">
+            <div>
+              <span>Banco:</span>
+              <strong>Nu Pagamentos S.A. (0260)</strong>
+            </div>
+
+            <div>
+              <span>Agência:</span>
+              <strong>0001</strong>
+            </div>
+
+            <div>
+              <span>Conta:</span>
+              <strong>43847031-5</strong>
+            </div>
+
+            <div>
+              <span>Instituição:</span>
+              <strong>Nu Pagamentos S.A. - Instituição de Pagamento</strong>
+            </div>
+          </div>
+
+          <div class="dica">
+            <span class="dica-icone" aria-hidden="true">💡</span>
+            <span><strong>Dica:</strong> Após realizar a transferência, envie o comprovante para nosso e-mail <strong>pelu.ciaqxd@gmail.com</strong> para que possamos registrar sua contribuição.</span>
+          </div>
         </div>
 
         <div class="conteudo conteudo-contas">
@@ -92,6 +130,32 @@ export function renderAjudarPage() {
         </div>
       </div>
     </section>
+
+    <dialog
+      class="pix-modal pix-modal-copiado"
+      id="pixCopiadoModal"
+      aria-labelledby="pixCopiadoTitulo"
+      aria-describedby="pixCopiadoDescricao"
+    >
+      <div class="pix-modal-icone" aria-hidden="true">
+        <svg viewBox="0 0 24 24" focusable="false">
+          <circle cx="12" cy="12" r="10" fill="currentColor"></circle>
+          <path d="m8 12 2.5 2.5L16.5 9" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+      </div>
+      <h2 id="pixCopiadoTitulo">Chave PIX copiada!</h2>
+      <p id="pixCopiadoDescricao">Use a chave para concluir sua doação.</p>
+      <button type="button" data-fechar-modal-pix>Fechar</button>
+    </dialog>
+
+    <dialog
+      class="pix-modal pix-modal-detalhes"
+      id="pixDetalhesModal"
+      aria-labelledby="pixDetalhesTitulo"
+    >
+      <div id="pixModalConteudo">${renderizarDetalhesPix(DOACOES_PADRAO)}</div>
+      <button class="pix-modal-fechar" type="button" data-fechar-modal-pix>Fechar</button>
+    </dialog>
 
     <section class="chamada">
       <h2>Cada Doação Salva Vidas</h2>

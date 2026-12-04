@@ -1,4 +1,4 @@
-import { isKeycloakAuthenticated, logoutKeycloak } from '../services/keycloak.js';
+"import { isKeycloakAuthenticated, logoutKeycloak } from '../services/keycloak.js';
 
 const menuItems = [
   {
@@ -40,9 +40,12 @@ function isActiveLink(href) {
 
 export function renderHeader() {
   const autenticado = isKeycloakAuthenticated();
+  const isLoginPage = window.location.pathname === "/login";
   const botaoLogin = autenticado
     ? `<button type="button" class="botao-login botao-login-sair" id="botaoLogout">Sair</button>`
-    : `<a href="/login" class="botao-login">Entrar</a>`;
+    : isLoginPage
+      ? ""
+      : `<a href="/login" class="botao-login">Entrar</a>`;
 
   const links = menuItems
     .map((item) => {
