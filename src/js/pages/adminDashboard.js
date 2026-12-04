@@ -5,6 +5,7 @@ export function renderAdminDashboard() {
     ['/admin/voluntarios', 'users', 'Voluntários', 'Gerenciar inscrições', 'blue'],
     ['/admin/contas', 'clipboard', 'Prestação de Contas', 'Lançamentos e saldo', 'green'],
     ['/admin/noticias', 'news', 'Notícias', 'Criar, editar e excluir', 'gold'],
+    ['/admin/mensagens', 'mail', 'Mensagens recebidas', 'Consultar contatos da página inicial', 'red'],
   ];
   return `<section class="gestao g-dashboard"><div class="g-dashboard-inner">
     <h1>Painel Administrativo</h1><p class="g-dashboard-subtitle">Gerencie o Pelu&Cia</p>

@@ -54,7 +54,7 @@ export function renderHomePage() {
           <input placeholder="seu@email.com" type="email" id="email" name="email" required>
 
           <label for="subject">Assunto</label>
-          <input placeholder="Adicione o assunto ao qual você deseja falar" type="text" id="subject" name="subject" required>
+          <input placeholder="Adicione o assunto ao qual você deseja falar" type="text" id="subject" name="subject" maxlength="200" required>
 
           <label for="message">Mensagem</label>
           <textarea placeholder="Escreva sua mensagem aqui..." id="message" name="message" required></textarea>
@@ -105,6 +105,45 @@ export async function initHomePage() {
   const formContato = document.getElementById("formContatoHome");
   const feedbackContato = document.getElementById("feedbackContatoHome");
 
+  formContato?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const botaoEnviar = formContato.querySelector('button[type="submit"]');
+    botaoEnviar.disabled = true;
+    feedbackContato.textContent = "Salvando mensagem...";
+    feedbackContato.className = "feedback-form";
+
+    try {
+      const resposta = await fetch(apiUrl("/api/contato"), {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          nome: document.getElementById("name").value,
+          email: document.getElementById("email").value,
+          assunto: document.getElementById("subject").value,
+          mensagem: document.getElementById("message").value,
+        }),
+      });
+
+      const resultado = await resposta.json();
+
+      if (resposta.ok) {
+        feedbackContato.textContent = "Mensagem salva com sucesso.";
+        feedbackContato.className = "feedback-form feedback-sucesso";
+        formContato.reset();
+      } else {
+        feedbackContato.textContent = resultado.message || "Erro ao salvar mensagem.";
+        feedbackContato.className = "feedback-form feedback-erro";
+      }
+    } catch (_erro) {
+      feedbackContato.textContent = "Não foi possível conectar ao servidor.";
+      feedbackContato.className = "feedback-form feedback-erro";
+    } finally {
+      botaoEnviar.disabled = false;
+    }
+  });
+
   if (!lista) {
     return;
   }
@@ -136,42 +175,4 @@ export async function initHomePage() {
       .map(renderizarNoticiaHome)
       .join("");
   }
-
-  formContato?.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const botaoEnviar = formContato.querySelector('button[type="submit"]');
-    botaoEnviar.disabled = true;
-    feedbackContato.textContent = "Salvando mensagem...";
-    feedbackContato.className = "feedback-form";
-
-    try {
-      const resposta = await fetch(apiUrl("/api/contato"), {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          nome: document.getElementById("name").value,
-          email: document.getElementById("email").value,
-          mensagem: document.getElementById("message").value,
-        }),
-      });
-
-      const resultado = await resposta.json();
-
-      if (resposta.ok) {
-        feedbackContato.textContent = "Mensagem salva com sucesso.";
-        feedbackContato.className = "feedback-form feedback-sucesso";
-        formContato.reset();
-      } else {
-        feedbackContato.textContent = resultado.message || "Erro ao salvar mensagem.";
-        feedbackContato.className = "feedback-form feedback-erro";
-      }
-    } catch (_erro) {
-      feedbackContato.textContent = "Não foi possível conectar ao servidor.";
-      feedbackContato.className = "feedback-form feedback-erro";
-    } finally {
-      botaoEnviar.disabled = false;
-    }
-  });
 }

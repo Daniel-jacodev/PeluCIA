@@ -1,17 +1,24 @@
 import { icon } from './icons.js';
-import { logout } from '../services/adminApi.js';
+import { logout, usesLocalData } from '../services/adminApi.js';
+import { changePassword, hasKeycloakRole, takePasswordChangeStatus } from '../services/keycloak.js';
 
-export function renderManagementHeader({ dashboard = false, volunteer = false } = {}) {
-  const items = [['/admin', 'home', 'Painel'], ['/admin/noticias', 'news', 'Notícias'], ['/admin/contas', 'clipboard', 'Prestação de Contas'], ['/admin/voluntarios', 'users', 'Voluntários'], ['/area-voluntario', 'clock', 'Meu Painel']];
+export function renderManagementHeader() {
+  const items = [['/admin', 'home', 'Painel'], ['/admin/noticias', 'news', 'Notícias'], ['/admin/contas', 'clipboard', 'Prestação de Contas'], ['/admin/voluntarios', 'users', 'Voluntários'], ['/admin/mensagens', 'mail', 'Mensagens'], ['/area-voluntario', 'clock', 'Meu Painel']];
+  const local = usesLocalData();
+  const visibleItems = local ? items : items.filter(([href]) =>
+    hasKeycloakRole(href === '/area-voluntario' ? 'voluntario' : 'admin'));
   return `<header class="gestao-header"><div class="gestao-header-inner">
     <a class="gestao-brand" href="/" aria-label="PeluCIA — início"><img src="/images/logos/logofooter.webp" alt=""><span><strong>PeluCIA</strong><small>UFC Quixadá</small></span></a>
     <button class="gestao-menu-toggle g-btn g-btn-neutral" type="button" aria-expanded="false" aria-controls="gestao-nav" aria-label="Abrir navegação">${icon('menu')}</button>
-    <nav id="gestao-nav" class="gestao-nav" aria-label="Menu principal">${items.map(([href, glyph, label]) => `<a href="${href}"${window.location.pathname === href ? ' aria-current="page"' : ''}>${icon(glyph)}${label}</a>`).join('')}</nav>
+    <nav id="gestao-nav" class="gestao-nav" aria-label="Menu principal">${visibleItems.map(([href, glyph, label]) => `<a href="${href}"${window.location.pathname === href ? ' aria-current="page"' : ''}>${icon(glyph)}${label}</a>`).join('')}
+      ${local ? '' : '<button type="button" data-change-password>Alterar senha</button>'}
+    </nav>
     <button type="button" class="g-btn g-btn-primary gestao-logout">Sair</button>
-  </div></header>`;
+  </div></header><p class="gestao-auth-feedback" role="status" data-auth-feedback></p>`;
 }
 
 export function initManagementHeader({ volunteer = false } = {}) {
+  const role = volunteer ? 'voluntario' : 'admin';
   const toggle = document.querySelector('.gestao-menu-toggle');
   toggle?.addEventListener('click', () => {
     const expanded = toggle.getAttribute('aria-expanded') !== 'true';
@@ -19,7 +26,23 @@ export function initManagementHeader({ volunteer = false } = {}) {
     toggle.setAttribute('aria-label', expanded ? 'Fechar navegação' : 'Abrir navegação');
   });
   document.querySelector('.gestao-logout')?.addEventListener('click', () => {
-    logout(volunteer ? 'voluntario' : 'admin');
+    logout(role);
+  });
+  const feedback = document.querySelector('[data-auth-feedback]');
+  const passwordStatus = takePasswordChangeStatus();
+  if (passwordStatus === 'success') feedback.textContent = 'Senha alterada com sucesso.';
+  if (passwordStatus === 'cancelled') feedback.textContent = 'Alteração de senha cancelada.';
+  if (passwordStatus === 'error') feedback.textContent = 'Não foi possível concluir a alteração de senha. Tente novamente.';
+  document.querySelector('[data-change-password]')?.addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    feedback.textContent = 'Abrindo a alteração de senha…';
+    try {
+      await changePassword(role);
+    } catch {
+      feedback.textContent = 'Não foi possível abrir a alteração de senha. Tente novamente.';
+      button.disabled = false;
+    }
   });
 }
 

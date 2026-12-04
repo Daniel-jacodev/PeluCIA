@@ -60,10 +60,7 @@ export function renderizarPix(doacoes) {
 }
 
 export function renderizarTransferencia(doacoes) {
-  const observacao = escaparHTML(
-    doacoes.observacao_transferencia ||
-      "Após realizar a transferência, envie o comprovante para nosso e-mail pelu.ciaqxd@gmail.com para que possamos registrar sua contribuição."
-  ).replace(
+  const observacao = escaparHTML(doacoes.observacao_transferencia).replace(
     "pelu.ciaqxd@gmail.com",
     "<strong>pelu.ciaqxd@gmail.com</strong>"
   );
@@ -97,10 +94,10 @@ export function renderizarTransferencia(doacoes) {
       </div>
     </div>
 
-    <div class="dica">
+    ${observacao ? `<div class="dica">
       <span class="dica-icone" aria-hidden="true">💡</span>
       <span><strong>Dica:</strong> ${observacao}</span>
-    </div>
+    </div>` : ""}
   `;
 }
 

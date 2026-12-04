@@ -1,3 +1,5 @@
+import { isKeycloakAuthenticated, logoutKeycloak } from '../services/keycloak.js';
+
 const menuItems = [
   {
     href: "/",
@@ -37,7 +39,7 @@ function isActiveLink(href) {
 }
 
 export function renderHeader() {
-  const autenticado = !!(localStorage.getItem("adminToken") || localStorage.getItem("voluntarioToken"));
+  const autenticado = isKeycloakAuthenticated();
   const botaoLogin = autenticado
     ? `<button type="button" class="botao-login botao-login-sair" id="botaoLogout">Sair</button>`
     : `<a href="/login" class="botao-login">Entrar</a>`;
@@ -86,9 +88,5 @@ export function initHeaderEffect() {
   updateHeader();
   window.onscroll = updateHeader;
 
-  document.getElementById("botaoLogout")?.addEventListener("click", () => {
-    localStorage.removeItem("adminToken");
-    localStorage.removeItem("voluntarioToken");
-    window.location.href = "/";
-  });
+  document.getElementById("botaoLogout")?.addEventListener("click", logoutKeycloak);
 }

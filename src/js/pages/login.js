@@ -1,5 +1,7 @@
-import { apiUrl } from "../services/api.js";
 import { usesLocalData } from "../services/adminApi.js";
+import { isKeycloakAuthenticated, loginWithKeycloak } from "../services/keycloak.js";
+
+const RECUPERACAO_ACESSO = "mailto:pelu.ciaqxd@gmail.com?subject=Recuperação de acesso - PeluCIA";
 
 const ICONE_CADEADO = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`;
 
@@ -35,7 +37,30 @@ function renderFormLogin(tipo) {
   `;
 }
 
-export function renderLoginPage() {
+function renderKeycloakAccess({ admin, voluntario, denied, authError }) {
+  if (isKeycloakAuthenticated()) {
+    const aviso = !admin && !voluntario
+      ? "Sua conta ainda não tem acesso ao PeluCIA."
+      : denied ? "Seu perfil não tem acesso a esta página." : "";
+    return `
+      ${aviso ? `<p class="admin-feedback login-feedback erro" role="status">${aviso}</p>` : ""}
+      ${admin ? '<a class="btn-submit login-escolha" href="/admin">Painel administrativo</a>' : ""}
+      ${voluntario ? '<a class="btn-submit login-escolha" href="/area-voluntario">Área do voluntário</a>' : ""}
+    `;
+  }
+
+  return `
+    <div class="login-view">
+      <button type="button" class="btn-submit login-escolha" data-keycloak-role="admin">Sou Administrador</button>
+      <button type="button" class="btn-submit login-escolha" data-keycloak-role="voluntario">Sou Voluntário</button>
+    </div>
+    <p class="admin-feedback login-feedback erro" id="feedbackKeycloak" role="status" ${authError ? "" : "hidden"}>${authError
+      ? "Não foi possível conectar ao serviço de autenticação. Tente novamente."
+      : ""}</p>
+  `;
+}
+
+export function renderLoginPage(state = {}) {
   return `
     <section class="login-page">
       <div class="login-wrapper">
@@ -49,7 +74,7 @@ export function renderLoginPage() {
           <h2 class="login-card-titulo">${ICONE_CADEADO} Entrar</h2>
           <p class="login-card-descricao">Acesse com suas credenciais de administrador ou voluntário</p>
 
-          <div class="login-view" data-view="escolha">
+          ${usesLocalData() ? `<div class="login-view" data-view="escolha">
             <button type="button" class="btn-submit login-escolha" data-login-view="administrador">Sou Administrador</button>
             <button type="button" class="btn-submit login-escolha" data-login-view="voluntario">Sou Voluntário</button>
           </div>
@@ -60,7 +85,7 @@ export function renderLoginPage() {
 
           <div class="login-view" data-view="voluntario" hidden>
             ${renderFormLogin("voluntario")}
-          </div>
+          </div>` : renderKeycloakAccess(state)}
         </div>
 
         <div class="login-aviso" id="loginAviso">
@@ -93,6 +118,8 @@ function mostrarView(nome) {
 }
 
 async function enviarLogin(form) {
+  if (!import.meta.env.DEV) return;
+
   const tipo = form.dataset.tipo;
   const feedback = document.getElementById(`feedbackLogin-${tipo}`);
   const botaoEnviar = form.querySelector('button[type="submit"]');
@@ -106,35 +133,15 @@ async function enviarLogin(form) {
 
   try {
     const administrador = tipo === "administrador";
-    let destino = administrador ? "/admin" : "/";
-
-    if (import.meta.env.DEV && usesLocalData()) {
-      const { loginLocal } = await import("../dev/session.js");
-      loginLocal(email, senha, administrador ? "admin" : "voluntario");
-      destino = administrador ? "/admin" : "/area-voluntario";
-    } else {
-      const resposta = await fetch(apiUrl("/api/auth/login"), {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ email, senha, tipo }),
-      });
-
-      const resultado = await resposta.json().catch(() => ({}));
-      if (!resposta.ok) {
-        throw new Error(resultado.message || "Erro ao entrar.");
-      }
-
-      localStorage.setItem(administrador ? "adminToken" : "voluntarioToken", resultado.token);
-    }
+    const { loginLocal } = await import("../dev/session.js");
+    loginLocal(email, senha, administrador ? "admin" : "voluntario");
 
     if (lembrar) {
       localStorage.setItem(`loginEmail-${tipo}`, email);
     } else {
       localStorage.removeItem(`loginEmail-${tipo}`);
     }
-    window.location.href = destino;
+    window.location.href = administrador ? "/admin" : "/area-voluntario";
   } catch (erro) {
     feedback.textContent = erro.message || "Não foi possível conectar ao servidor.";
     feedback.className = "admin-feedback login-feedback erro";
@@ -144,6 +151,26 @@ async function enviarLogin(form) {
 }
 
 export function initLoginPage() {
+  if (!usesLocalData()) {
+    const buttons = document.querySelectorAll("[data-keycloak-role]");
+    buttons.forEach((button) => {
+      button.addEventListener("click", async () => {
+        buttons.forEach((option) => { option.disabled = true; });
+        const feedback = document.getElementById("feedbackKeycloak");
+        feedback.textContent = "";
+        feedback.hidden = true;
+        try {
+          await loginWithKeycloak(button.dataset.keycloakRole);
+        } catch {
+          feedback.textContent = "Não foi possível abrir o login. Tente novamente.";
+          feedback.hidden = false;
+          buttons.forEach((option) => { option.disabled = false; });
+        }
+      });
+    });
+    return;
+  }
+
   mostrarView("escolha");
 
   document.querySelectorAll(".login-form").forEach((form) => {
@@ -173,7 +200,7 @@ export function initLoginPage() {
 
   document.querySelectorAll(".login-esqueci").forEach((link) => {
     link.addEventListener("click", () => {
-      window.location.href = "mailto:pelu.ciaqxd@gmail.com?subject=Recuperação de acesso - PeluCIA";
+      window.location.href = RECUPERACAO_ACESSO;
     });
   });
 }

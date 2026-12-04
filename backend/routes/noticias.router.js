@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import {
+  atualizarNoticiaController,
   criarNoticiaController,
   deletarNoticiaController,
   listarNoticiasController,
@@ -10,6 +11,7 @@ const router = Router();
 
 router.get('/', listarNoticiasController);
 router.post('/', exigirAdmin, criarNoticiaController);
+router.put('/:id', exigirAdmin, atualizarNoticiaController);
 router.delete('/:id', exigirAdmin, deletarNoticiaController);
 
 export default router;

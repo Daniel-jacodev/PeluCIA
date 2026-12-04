@@ -31,9 +31,7 @@ As sessões são separadas. Para trocar de perfil, acesse `/login` e entre com a
 npm.cmd run dev:frontend
 ```
 
-Usa a autenticação e os endpoints existentes; requer backend e configuração administrativa da equipe. Nenhuma falha HTTP/rede ativa simulação automaticamente. Para mudar de fonte, pare o servidor e execute o comando correspondente. Não defina `VITE_LOCAL_DATA=true` no ambiente conectado.
-
-No modo conectado, o login de voluntário é validado pelo backend e retorna à página inicial. O modo conectado preserva as funções já suportadas pelo backend; as operações ainda sem contrato permanecem na lista de pendências abaixo. O modo local explícito permite executar todos os fluxos frontend sem misturar cadastros fictícios com registros reais.
+O ambiente conectado usa o Keycloak para login e logout. O papel `admin` dá acesso a `/admin`, e `voluntario` dá acesso a `/area-voluntario` e à consulta do perfil via API. Para usar dados de teste, reinicie o frontend no modo local explícito.
 
 ## Navegação
 
@@ -43,13 +41,15 @@ No modo conectado, o login de voluntário é validado pelo backend e retorna à 
 | Painel e atalhos | /admin |
 | Gestão de notícias | /admin/noticias |
 | Prestação de contas | /admin/contas |
+| Dados para doação | Aba de /admin/contas |
+| Mensagens recebidas | /admin/mensagens |
 | Gestão de voluntários | /admin/voluntarios |
-| Perfil, horários e responsabilidades (modo local) | /area-voluntario |
+| Perfil do voluntário (horários e responsabilidades em modo local) | /area-voluntario |
 | Compatibilidade: redireciona para a gestão atual | /admin-noticias → /admin/noticias |
 
-O cabeçalho administrativo permite navegar entre painel, notícias, contas, voluntários e painel pessoal; mantém o mesmo visual, com links operacionais. Todas as páginas administrativas têm logout. Os botões de voltar retornam ao painel. Recarregar ou acessar uma rota diretamente conserva a proteção de acesso.
+O cabeçalho de gestão exibe os destinos permitidos pelos papéis da conta no modo conectado. Ambas as áreas têm logout e exigem sessão também no acesso direto.
 
-As páginas públicas permanecem com sua navegação e integrações anteriores. O painel antigo e suas ferramentas de mensagens recebidas, configuração de dados de doação e cadastro manual de voluntários foram descontinuados e não devem ser reintroduzidos. Não existem links para o painel antigo; `/admin-noticias` apenas redireciona para `/admin/noticias`, preservando a proteção de acesso. Os contatos dos modais atuais continuam disponíveis e são distintos da antiga gestão de mensagens recebidas.
+Mensagens recebidas e dados para doação estão disponíveis nas telas administrativas atuais. A caixa de entrada recebe nome, e-mail, assunto e mensagem do formulário público. Responder abre o aplicativo de e-mail. A aba de doação salva PIX, favorecido, dados bancários e instruções de transferência exibidos na página Ajudar. O redirecionamento protegido de `/admin-noticias` para `/admin/noticias` continua disponível.
 
 ## Persistência e isolamento
 
@@ -64,7 +64,7 @@ As páginas públicas permanecem com sua navegação e integrações anteriores.
 - O modo local não consulta APIs nem armazena respostas reais. Utilizar somente dados fictícios nesse ambiente.
 - localStorage pertence à origem; `localhost` e `127.0.0.1` têm dados distintos. Use o mesmo endereço para conservar os registros.
 - Produção não importa módulos de sessão local, fixtures ou persistência, inclusive se o build for executado com `--mode admin-local`.
-- O token real `adminToken` não é criado nem utilizado pelo modo local; sessões locais são ignoradas pelo ambiente conectado e pela produção.
+- Os tokens do Keycloak ficam em memória no ambiente conectado. O modo local explícito usa as sessões de teste por perfil.
 
 ## Funcionalidades disponíveis no modo local
 
@@ -72,7 +72,7 @@ As páginas públicas permanecem com sua navegação e integrações anteriores.
 - Contas: cadastrar entradas/saídas, observações, filtros e exclusão; totais e saldo recalculados após cada operação.
 - Voluntários: busca, filtros, detalhes, aprovação, negativa, remoção, reaprovação e contadores.
 - Na aprovação/detalhes do aprovado, informar horários e expandir “Responsabilidades e tarefas” para atribuição de tarefas.
-- Área do voluntário: editar perfil, incluir/editar horário semanal e editar responsabilidades pelo ícone junto ao título.
+- Área do voluntário: editar perfil e horário semanal. As responsabilidades atribuídas pelo administrador aparecem para consulta.
 - Contatos: conversa local com histórico; nenhum envio externo é realizado.
 - Cancelar/fechar não grava alterações. Mensagens de sucesso dependem da atualização persistida no modo local ou de confirmação HTTP no ambiente conectado.
 
@@ -83,32 +83,26 @@ Todas foram implementadas e comparadas no navegador; a identidade visual aprovad
 | Imagem | Interface | Status visual | Backend real |
 |---|---|---|---|
 | Painel Adm.png | /admin | Implementada e validada | Navegação/logout |
-| Notícias.png | /admin/noticias | Implementada e validada | Lista/criação/exclusão; falta edição/autoria |
-| Prestação de Contas.png | /admin/contas | Implementada e validada | CRUD; faltam observações |
-| Voluntários.png | /admin/voluntarios | Implementada e validada | Lista; faltam decisões/status/escalas/tarefas |
-| Área Voluntário.png | /area-voluntario | Implementada e validada | Autenticação própria/perfil/escalas/tarefas pendentes |
-| Card - lançar.png | Modal financeiro | Implementada e validada | Criação; faltam observações |
-| Card - nova notícia.png | Modal notícia | Implementada e validada | Criação; falta autoria/edição |
-| Card Ver detalhes - visualizar voluntário.png | Modal detalhes | Implementada e validada | Faltam experiência/motivação/status |
-| Card Aceitar - visualizar voluntário.png | Modal aprovação | Implementada e validada | Aprovação/escalas pendentes |
-| Card - visualizar voluntário.png | Modal perfil | Implementada e validada | Atualização autenticada pendente |
-| Card Horários - visualizar voluntário.png | Modal horário | Implementada e validada | Persistência/regras de escala pendentes |
+| Notícias.png | /admin/noticias | Implementada e validada | Listagem, publicação, edição e exclusão integradas. |
+| Prestação de Contas.png | /admin/contas | Implementada e validada | Listagem, criação com observações e exclusão integradas. |
+| Voluntários.png | /admin/voluntarios | Implementada e validada | Lista, aprovação, negativa, reaprovação e remoção integradas. |
+| Área Voluntário.png | /area-voluntario | Login, perfil, horários e responsabilidades integrados | Inscrição aprovada pode editar a própria escala e consultar tarefas. |
+| Card - lançar.png | Modal financeiro | Implementada e validada | Criação com observações integrada. |
+| Card - nova notícia.png | Modal notícia | Implementada e validada | Criação e edição integradas com autoria, categoria e imagem. |
+| Card Ver detalhes - visualizar voluntário.png | Modal detalhes | Implementada e validada | Experiência, motivação e status vêm da API. |
+| Card Aceitar - visualizar voluntário.png | Modal aprovação | Implementada e validada | Aprovação, horários e tarefas integrados. |
+| Card - visualizar voluntário.png | Modal perfil | Implementada e validada | Nome, telefone e e-mail de contato editáveis pela conta vinculada. |
+| Card Horários - visualizar voluntário.png | Modal horário | Implementada e validada | Persistência na escala compartilhada com a administração. |
 | Footer.png | Rodapé compartilhado | Implementada e validada | Links existentes |
 | Footer-1.png | Rodapé compartilhado | Implementada e validada | Links existentes |
 | Footer-2.png | Rodapé compartilhado | Implementada e validada | Links existentes |
 | Footer-3.png | Rodapé compartilhado | Implementada e validada | Links existentes |
 | Footer-4.png | Rodapé compartilhado | Implementada e validada | Links existentes |
 
-## Pendências do backend
+## Pendências de integração
 
-1. Autenticação/autorização própria de voluntário, consulta e edição do perfil.
-2. Status, aprovação, negativa, reaprovação e remoção de inscrições.
-3. Experiência, motivação, área de interesse, horários e tarefas.
-4. Política de escalas: recorrência, conflitos e confirmação.
-5. Edição e autoria de notícias e política de HTML seguro.
-6. Observações financeiras e destino oficial de WhatsApp da equipe.
-
-Nenhum endpoint foi inventado. Conteúdo HTML continua texto escapado; valores de contas devem ser positivos e o saldo vem das movimentações. Categoria e imagem obrigatórias dos contratos reais foram preservadas. CPF/profissão não foram reintroduzidos. Mensagens técnicas não aparecem nas interfaces.
+1. A equipe atribui o papel no Keycloak e aprova a inscrição pelo painel administrativo. Contas com outro e-mail podem ser vinculadas pela equipe usando o código exibido em **Meu Painel**.
+2. As páginas públicas renderizam o conteúdo de notícias como texto escapado. O contato da área pessoal do voluntário abre um e-mail da equipe no modo conectado.
 
 A simulação é um recurso de desenvolvimento, não uma implementação do backend. Não sincronizar automaticamente registros fictícios com um banco real.
 

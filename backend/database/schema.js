@@ -22,6 +22,43 @@ export async function createSchema(pool) {
   `);
 
   await pool.query(`
+    ALTER TABLE voluntarios
+      ADD COLUMN IF NOT EXISTS status VARCHAR(10) NOT NULL DEFAULT 'pendente'
+        CHECK (status IN ('pendente', 'aprovado', 'negado')),
+      ADD COLUMN IF NOT EXISTS experiencia TEXT NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS motivacao TEXT NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS area VARCHAR(255) NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS horarios JSONB NOT NULL DEFAULT '[]'::jsonb,
+      ADD COLUMN IF NOT EXISTS tarefas TEXT NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS email_contato VARCHAR(255),
+      ADD COLUMN IF NOT EXISTS instagram VARCHAR(31),
+      ADD COLUMN IF NOT EXISTS keycloak_sub TEXT,
+      ADD COLUMN IF NOT EXISTS chave_provisionamento UUID NOT NULL DEFAULT gen_random_uuid()
+  `);
+
+  await pool.query(`
+    CREATE UNIQUE INDEX IF NOT EXISTS voluntarios_keycloak_sub_idx
+      ON voluntarios (keycloak_sub)
+      WHERE keycloak_sub IS NOT NULL
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS voluntariado_emails (
+      id BIGSERIAL PRIMARY KEY,
+      inscricao_id INTEGER NOT NULL REFERENCES voluntarios(id) ON DELETE CASCADE,
+      decisao VARCHAR(10) NOT NULL CHECK (decisao IN ('aprovado', 'negado')),
+      tentativas INTEGER NOT NULL DEFAULT 0,
+      tentar_em TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      enviado_em TIMESTAMPTZ,
+      cancelado_em TIMESTAMPTZ
+    )
+  `);
+  await pool.query(`
+    CREATE INDEX IF NOT EXISTS voluntariado_emails_inscricao_idx
+      ON voluntariado_emails (inscricao_id, id DESC)
+  `);
+
+  await pool.query(`
     CREATE TABLE IF NOT EXISTS noticias (
       id SERIAL PRIMARY KEY,
       titulo VARCHAR(255) NOT NULL UNIQUE,
@@ -36,7 +73,8 @@ export async function createSchema(pool) {
 
   await pool.query(`
     ALTER TABLE noticias
-    ALTER COLUMN foto TYPE TEXT
+      ALTER COLUMN foto TYPE TEXT,
+      ADD COLUMN IF NOT EXISTS autor VARCHAR(255)
   `);
 
   await pool.query(`
@@ -48,6 +86,11 @@ export async function createSchema(pool) {
       data DATE NOT NULL,
       criado_em TIMESTAMP DEFAULT NOW()
     )
+  `);
+
+  await pool.query(`
+    ALTER TABLE contas_prestacao
+    ADD COLUMN IF NOT EXISTS observacoes TEXT NOT NULL DEFAULT ''
   `);
 
   await pool.query(`
@@ -76,5 +119,10 @@ export async function createSchema(pool) {
       mensagem TEXT NOT NULL,
       criado_em TIMESTAMP DEFAULT NOW()
     )
+  `);
+
+  await pool.query(`
+    ALTER TABLE mensagens_contato
+    ADD COLUMN IF NOT EXISTS assunto VARCHAR(200) NOT NULL DEFAULT ''
   `);
 }

@@ -10,10 +10,12 @@ import './css/gestao.css';
 import { renderAdminDashboard } from './js/pages/adminDashboard.js';
 import { renderNewsManagement, initNewsManagement } from './js/pages/admin/noticias.js';
 import { renderFinanceManagement, initFinanceManagement } from './js/pages/admin/contas.js';
+import { renderMessageManagement, initMessageManagement } from './js/pages/admin/mensagens.js';
 import { renderVolunteerManagement, initVolunteerManagement } from './js/pages/admin/voluntarios.js';
 import { renderVolunteerArea, initVolunteerArea } from './js/pages/areaVoluntario.js';
 import { renderManagementHeader, renderManagementFooter, initManagementHeader } from './js/components/managementShell.js';
 import { usesLocalData, hasSession } from './js/services/adminApi.js';
+import { initKeycloak, hasKeycloakRole, isKeycloakAuthenticated, takeSelectedLoginRole } from './js/services/keycloak.js';
 import { closeModal } from './js/components/modal.js';
 
 const routes = {
@@ -57,7 +59,6 @@ const routes = {
     render: renderAdminDashboard,
     title: 'Pelu&Cia - Painel Administrativo',
     management: true,
-    dashboard: true,
   },
   '/admin/noticias': {
     render: renderNewsManagement,
@@ -69,6 +70,12 @@ const routes = {
     render: renderFinanceManagement,
     afterRender: initFinanceManagement,
     title: 'Pelu&Cia - Prestação de Contas',
+    management: true,
+  },
+  '/admin/mensagens': {
+    render: renderMessageManagement,
+    afterRender: initMessageManagement,
+    title: 'Pelu&Cia - Mensagens recebidas',
     management: true,
   },
   '/admin/voluntarios': {
@@ -99,7 +106,7 @@ function mountHeader(route = {}) {
   const headerContainer = document.querySelector('#header');
 
   if (headerContainer) {
-    headerContainer.innerHTML = route.management ? renderManagementHeader(route) : renderHeader();
+    headerContainer.innerHTML = route.management ? renderManagementHeader() : renderHeader();
     if (route.management) {
       window.onscroll = null;
       initManagementHeader(route);
@@ -127,40 +134,42 @@ async function renderRoute() {
     window.history.replaceState({}, '', `${redirect}${window.location.search}${window.location.hash}`);
     pathname = redirect;
   }
-  const isAuthenticated = await hasSession('admin');
-  const volunteerSession = pathname === '/area-voluntario' && await hasSession('voluntario');
-  if (version !== renderVersion) return;
+  const role = routes[pathname]?.management ? (routes[pathname].volunteer ? 'voluntario' : 'admin') : null;
+  const loginState = {};
+  const localData = usesLocalData();
 
-  // Sessões locais são independentes; nenhuma delas autoriza chamadas à API real.
-  if (((pathname === '/admin' || pathname.startsWith('/admin/')) && !isAuthenticated) || (pathname === '/area-voluntario' && !volunteerSession)) {
-    window.history.replaceState({}, '', '/login');
-    const route = routes['/login'];
-    app.className = route.pageClass || '';
-    app.innerHTML = route.render();
-    document.title = route.title;
-    mountHeader();
-    mountFooter();
-    route.afterRender?.();
-    return;
+  if (!localData && (role || pathname === '/login')) {
+    try {
+      await initKeycloak();
+    } catch {
+      loginState.authError = true;
+    }
+    loginState.admin = hasKeycloakRole('admin');
+    loginState.voluntario = hasKeycloakRole('voluntario');
   }
 
-  // Se está em /login e já autenticado, redireciona para /admin
-  if (pathname === '/login' && isAuthenticated && !usesLocalData()) {
-    window.history.replaceState({}, '', '/admin');
-    const route = routes['/admin'];
-    app.className = route.pageClass || '';
-    app.innerHTML = route.render();
-    document.title = route.title;
-    mountHeader(route);
-    mountFooter(route);
-    route.afterRender?.();
-    return;
+  const allowed = !role || await hasSession(role);
+  if (version !== renderVersion) return;
+  if (!allowed) {
+    loginState.denied = isKeycloakAuthenticated();
+    pathname = '/login';
+    window.history.replaceState({}, '', '/login');
+  } else if (pathname === '/login' && isKeycloakAuthenticated()) {
+    const selectedRole = takeSelectedLoginRole();
+    const selectedProfile = selectedRole === 'admin' || selectedRole === 'voluntario';
+    if (selectedProfile && !loginState[selectedRole]) {
+      loginState.denied = true;
+    } else if (selectedProfile || loginState.admin !== loginState.voluntario) {
+      const admin = selectedProfile ? selectedRole === 'admin' : loginState.admin;
+      pathname = admin ? '/admin' : '/area-voluntario';
+    }
+    window.history.replaceState({}, '', pathname);
   }
 
   const route = routes[pathname] || routes['/'];
 
   app.className = route.pageClass || '';
-  app.innerHTML = route.render();
+  app.innerHTML = pathname === '/login' ? route.render(loginState) : route.render();
   document.title = route.title;
   mountHeader(route);
   mountFooter(route);

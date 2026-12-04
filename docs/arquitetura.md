@@ -119,8 +119,8 @@ flowchart LR
 
 1. carrega `.env`
 2. chama `initDatabase()`
-3. cria schema
-4. aplica seed de notícias
+3. cria ou atualiza o schema
+4. aplica o seed de notícias apenas quando a tabela é criada
 5. sobe o servidor
 
 `backend/app.js`:
@@ -134,17 +134,17 @@ flowchart LR
 
 ### Autenticação
 
-- `POST /api/auth/login`
-
-Usada para obter token administrativo assinado via HMAC.
+- O cliente público `pelucia-web` autentica no realm `pelucia` do Keycloak com Authorization Code e PKCE S256. O frontend mantém os tokens em memória.
+- A API valida access tokens assinados pelo realm para a audiência `pelucia-api`. As operações administrativas exigem `admin`. O endpoint `GET /api/voluntarios/me` exige `voluntario` e devolve a identidade do titular do token.
 
 ### Notícias
 
 - `GET /api/noticias`
 - `POST /api/noticias`
+- `PUT /api/noticias/:id`
 - `DELETE /api/noticias/:id`
 
-Listagem pública; criação e exclusão protegidas por admin.
+A listagem é pública. Criar, editar e excluir exigem o papel `admin`.
 
 ### Contas de prestação
 
@@ -152,7 +152,7 @@ Listagem pública; criação e exclusão protegidas por admin.
 - `POST /api/contas`
 - `DELETE /api/contas/:id`
 
-Leitura pública para a página `Ajudar`, criação/exclusão protegidas por admin.
+A leitura pública alimenta a página `Ajudar`. O papel `admin` permite consultar observações, criar e excluir lançamentos.
 
 ### Configuração de doação
 
@@ -173,8 +173,10 @@ Recebe nome, e-mail e mensagem da home e salva no banco. A listagem é protegida
 - `POST /api/voluntarios`
 - `POST /api/voluntarios/admin`
 - `GET /api/voluntarios`
+- `PATCH /api/voluntarios/:id`
+- `DELETE /api/voluntarios/:id`
 
-O fluxo público salva o cadastro. O admin consegue listar e cadastrar manualmente.
+O fluxo público salva a inscrição como pendente. A gestão de status, horários, tarefas e remoção exige o papel `admin`.
 
 ## Banco de dados
 
@@ -190,6 +192,7 @@ Campos principais:
 - `noticia`
 - `data`
 - `tipo`
+- `autor`
 - `criado_em`
 
 ### `voluntarios`
@@ -199,11 +202,9 @@ Armazena inscrições de voluntariado.
 Campos principais:
 
 - `nome`
-- `cpf`
 - `email`
 - `telefone`
 - `idade`
-- `profissao`
 - `disponibilidade`
 - `criado_em`
 

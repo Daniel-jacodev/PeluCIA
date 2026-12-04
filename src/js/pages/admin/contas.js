@@ -2,14 +2,22 @@
 import { pageHeading, state, announceSuccess } from '../../components/managementShell.js';
 import { openModal, modalActions, modalFeedback, feedbackSlot } from '../../components/modal.js';
 import { escaparHTML as esc, formatarMoeda as money, formatarData as date } from '../../utils/management.js';
-import { adminRequest, usesLocalData } from '../../services/adminApi.js';
+import { adminRequest } from '../../services/adminApi.js';
+import { initDonationSettings, renderDonationSettings } from './doacoes.js';
 
 export function renderFinanceManagement() {
   return `<section class="gestao g-finance-page"><div class="g-container">
-    ${pageHeading('Prestação de Contas', 'Registre entradas e saídas do Pelu&Cia', `<button class="g-btn g-btn-primary" type="button" data-new-entry>${icon('plus')}Novo Lançamento</button>`)}
-    <div data-finance-summary class="g-stat-grid">${state('Carregando resumo…')}</div>
-    <div class="g-filter-row" role="group" aria-label="Filtrar lançamentos">${[['todos', 'Todos'], ['entrada', 'Entradas'], ['saida', 'Saídas']].map(([value, label]) => `<button type="button" class="g-btn ${value === 'todos' ? 'g-btn-primary' : 'g-btn-neutral'}" data-finance-filter="${value}" aria-pressed="${value === 'todos'}">${label}</button>`).join('')}</div>
-    <section class="g-panel g-ledger"><h2>${icon('clipboard')}Lançamentos</h2><p>Histórico de movimentações financeiras</p><div data-finance-list>${state('Carregando lançamentos…')}</div></section>
+    ${pageHeading('Prestação de Contas', 'Gerencie lançamentos e dados de doação do Pelu&Cia.', `<button class="g-btn g-btn-primary" type="button" data-new-entry>${icon('plus')}Novo Lançamento</button>`)}
+    <div class="g-filter-row g-finance-tabs" role="tablist" aria-label="Prestação de Contas">
+      <button class="g-btn g-btn-primary" type="button" role="tab" id="finance-ledger-tab" aria-selected="true" aria-controls="finance-ledger-panel">Lançamentos</button>
+      <button class="g-btn g-btn-neutral" type="button" role="tab" id="finance-donation-tab" aria-selected="false" aria-controls="finance-donation-panel" tabindex="-1">Dados para doação</button>
+    </div>
+    <div id="finance-ledger-panel" role="tabpanel" aria-labelledby="finance-ledger-tab" tabindex="0">
+      <div data-finance-summary class="g-stat-grid">${state('Carregando resumo…')}</div>
+      <div class="g-filter-row" role="group" aria-label="Filtrar lançamentos">${[['todos', 'Todos'], ['entrada', 'Entradas'], ['saida', 'Saídas']].map(([value, label]) => `<button type="button" class="g-btn ${value === 'todos' ? 'g-btn-primary' : 'g-btn-neutral'}" data-finance-filter="${value}" aria-pressed="${value === 'todos'}">${label}</button>`).join('')}</div>
+      <section class="g-panel g-ledger"><h2>${icon('clipboard')}Lançamentos</h2><p>Histórico de movimentações financeiras</p><div data-finance-list>${state('Carregando lançamentos…')}</div></section>
+    </div>
+    ${renderDonationSettings()}
   </div></section>`;
 }
 
@@ -18,7 +26,43 @@ export function initFinanceManagement() {
   const list = root.querySelector('[data-finance-list]');
   const summary = root.querySelector('[data-finance-summary]');
   const controller = new AbortController();
+  const tabs = [...root.querySelectorAll('[role="tab"]')];
+  const newEntry = root.querySelector('[data-new-entry]');
   let records = [], filter = 'todos';
+  let donationInitialized = false;
+
+  function selectTab(selected) {
+    for (const tab of tabs) {
+      const active = tab === selected;
+      tab.setAttribute('aria-selected', String(active));
+      tab.tabIndex = active ? 0 : -1;
+      tab.classList.toggle('g-btn-primary', active);
+      tab.classList.toggle('g-btn-neutral', !active);
+      root.querySelector('#' + tab.getAttribute('aria-controls')).hidden = !active;
+    }
+
+    const viewingDonation = selected.id === 'finance-donation-tab';
+    newEntry.hidden = viewingDonation;
+    if (viewingDonation && !donationInitialized) {
+      donationInitialized = true;
+      initDonationSettings(root.querySelector('#finance-donation-panel'), controller.signal);
+    }
+  }
+
+  root.querySelector('[role="tablist"]').addEventListener('keydown', (event) => {
+    const index = tabs.indexOf(event.target);
+    if (index < 0) return;
+    const nextIndex = {
+      ArrowLeft: (index - 1 + tabs.length) % tabs.length,
+      ArrowRight: (index + 1) % tabs.length,
+      Home: 0,
+      End: tabs.length - 1,
+    }[event.key];
+    if (nextIndex === undefined) return;
+    event.preventDefault();
+    selectTab(tabs[nextIndex]);
+    tabs[nextIndex].focus();
+  });
 
   function drawList() {
     const shown = records.filter((record) => filter === 'todos' || record.tipo === filter);
@@ -61,11 +105,15 @@ export function initFinanceManagement() {
       const amount = Number(raw.includes(',') ? raw.replace(/\./g, '').replace(',', '.') : raw);
       if (!Number.isFinite(amount) || amount <= 0 || amount >= 1e10) { amountInput.setCustomValidity('Informe um valor maior que zero e menor que 10 bilhões.'); amountInput.reportValidity(); return; }
       if (!String(fields.get('descricao')).trim()) { modalFeedback(dialog, 'Informe a descrição do lançamento.'); return; }
-      if (!usesLocalData() && String(fields.get('observacoes')).trim()) { modalFeedback(dialog, 'Não foi possível salvar o lançamento. Confira os dados e tente novamente.'); return; }
       const button = form.querySelector('[type="submit"]'); button.disabled = true;
       try {
-        const data = { tipo: fields.get('tipo'), descricao: String(fields.get('descricao')).trim(), valor: amount, data: fields.get('data') };
-        if (usesLocalData()) data.observacoes = String(fields.get('observacoes')).trim();
+        const data = {
+          tipo: fields.get('tipo'),
+          descricao: String(fields.get('descricao')).trim(),
+          valor: amount,
+          data: fields.get('data'),
+          observacoes: String(fields.get('observacoes')).trim(),
+        };
         await adminRequest('/api/contas', { method: 'POST', data, signal: controller.signal });
         if (root.isConnected) { if (dialog.isConnected) dialog.close(); await load(); announceSuccess(root, 'Lançamento adicionado com sucesso!'); }
       } catch (error) { if (error.name !== 'AbortError') modalFeedback(dialog, error.message); }
@@ -74,8 +122,10 @@ export function initFinanceManagement() {
   }
 
   root.addEventListener('click', (event) => {
+    const tab = event.target.closest('[role="tab"]');
+    if (tab) selectTab(tab);
     if (event.target.closest('[data-new-entry]')) entryModal();
-    if (event.target.closest('[data-retry]')) load();
+    if (event.target.closest('[data-finance-list] [data-retry]')) load();
     const filterButton = event.target.closest('[data-finance-filter]');
     if (filterButton) {
       filter = filterButton.dataset.financeFilter;

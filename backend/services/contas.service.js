@@ -3,20 +3,19 @@ import {
   deletarContaPrestacao,
   listarContasPrestacao,
 } from '../repositories/contas.repository.js';
-import { validarIdNumerico } from '../utils/validations.js';
+import { validarDataCalendario, validarIdNumerico } from '../utils/validations.js';
 
 function normalizarValor(valor) {
   if (typeof valor === 'string') {
     return Number(valor.replace(',', '.'));
   }
 
-  return Number(valor);
+  return typeof valor === 'number' ? valor : NaN;
 }
 
 function validarContaPrestacao(dados) {
-  const { tipo, descricao, valor, data } = dados;
-
-  if (!tipo || !descricao || valor === undefined || valor === null || !data) {
+  const { tipo, descricao, valor, data, observacoes = '' } = dados ?? {};
+  if (!tipo || typeof descricao !== 'string' || !descricao.trim() || valor == null || !data) {
     throw { status: 400, message: 'Todos os campos da conta são obrigatórios.' };
   }
 
@@ -26,19 +25,20 @@ function validarContaPrestacao(dados) {
 
   const valorNumerico = normalizarValor(valor);
 
-  if (!Number.isFinite(valorNumerico) || valorNumerico <= 0) {
+  if (!Number.isFinite(valorNumerico) || valorNumerico < 0.005 || valorNumerico >= 9999999999.995) {
     throw { status: 400, message: 'Valor inválido.' };
   }
 
-  if (Number.isNaN(Date.parse(data))) {
-    throw { status: 400, message: 'Data inválida.' };
+  if (typeof observacoes !== 'string') {
+    throw { status: 400, message: 'Observações inválidas.' };
   }
 
   return {
     tipo,
-    descricao: String(descricao).trim(),
+    descricao: descricao.trim(),
     valor: valorNumerico,
-    data,
+    data: validarDataCalendario(data),
+    observacoes: observacoes.trim(),
   };
 }
 
@@ -47,8 +47,8 @@ export async function cadastrarContaPrestacao(dados) {
   return await criarContaPrestacao(contaValidada);
 }
 
-export async function obterContasPrestacao() {
-  return await listarContasPrestacao();
+export async function obterContasPrestacao(incluirObservacoes) {
+  return await listarContasPrestacao(incluirObservacoes);
 }
 
 export async function removerContaPrestacao(id) {

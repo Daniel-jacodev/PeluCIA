@@ -77,7 +77,7 @@ function renderizarDestaque(noticia) {
       <h2>${escaparHTML(noticia.titulo)}</h2>
       <p class="data destaque-data">
         <span>${ICONE_CALENDARIO} ${formatarData(noticia.data)}</span>
-        <span>${ICONE_USUARIO} Equipe Pelu&Cia</span>
+        <span>${ICONE_USUARIO} ${escaparHTML(noticia.autor || "Equipe Pelu&Cia")}</span>
       </p>
       <p>${escaparHTML(noticia.resumo)}</p>
       <button class="btn-azul" type="button" data-noticia-id="${noticia.id}">Ler mais</button>
@@ -112,7 +112,7 @@ function abrirNoticia(id) {
     <img src="${escaparHTML(noticia.foto)}" alt="${escaparHTML(noticia.titulo)}">
     <span class="categoria">${escaparHTML(noticia.tipo)}</span>
     <h2>${escaparHTML(noticia.titulo)}</h2>
-    <p class="data">${formatarData(noticia.data)} | Equipe Pelu&Cia</p>
+    <p class="data">${formatarData(noticia.data)} | ${escaparHTML(noticia.autor || "Equipe Pelu&Cia")}</p>
     <p>${escaparHTML(noticia.noticia)}</p>
   `;
 

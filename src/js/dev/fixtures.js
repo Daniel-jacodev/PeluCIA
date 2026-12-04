@@ -3,6 +3,12 @@ const tasks = 'Alimentação matinal, verificação de saúde e registro de comp
 const shifts = [{ dia: 'Seg', inicio: '07:00', fim: '08:30' }, { dia: 'Qua', inicio: '07:00', fim: '08:30' }, { dia: 'Sex', inicio: '07:00', fim: '09:00' }];
 export const profileFixture = { nome: 'Ana Paula Souza', email: 'anapaula@example.com', telefone: '88977665544', horarios: shifts, tarefas: tasks };
 export const fixtures = {
+  '/api/contato': [
+    { id: 1, nome: 'Marina de Exemplo', email: 'marina@example.test', assunto: 'Feira de adoção', mensagem: 'Como posso ajudar na próxima feira de adoção?', criado_em: '2026-10-10T15:00:00Z' },
+  ],
+  '/api/doacoes': {
+    pix_chave: '', pix_favorecido: '', banco: '', agencia: '', conta: '', instituicao: '', observacao_transferencia: '',
+  },
   '/api/noticias': [
     { id: 1, titulo: 'Resgate bem-sucedido no centro de Quixadá', resumo: 'Nossa equipe realizou mais um resgate importante, salvando 3 cachorrinhos que estavam em situação de risco.', foto: '/images/noticias/noticia-1.webp', data: '2026-04-05', autor: 'Equipe Pelucia', tipo: 'Resgate' },
     { id: 2, titulo: 'Feira de Adoção no Campus UFC foi um sucesso', resumo: 'Evento foi um sucesso! 12 animais encontraram seus lares definitivos durante a feira de adoção.', foto: '/images/noticias/noticia-2.webp', data: '2026-03-28', autor: 'Maria Silva', tipo: 'Evento' },

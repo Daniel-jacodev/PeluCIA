@@ -1,127 +1,77 @@
 # Pelu&Cia
 
-Sistema web da Pelu&Cia com frontend em Vite, backend em Node.js/Express e banco PostgreSQL.
-
-## O que o sistema faz
-
-- Exibe a home institucional do projeto.
-- Lista e detalha notícias reais do banco de dados.
-- Salva mensagens da página inicial para consulta no painel administrativo.
-- Recebe inscrições de voluntariado no banco.
-- Mostra a página de doações com chave PIX e dados bancários cadastrados no banco.
-- Exibe a prestação de contas real com entradas e saídas do projeto.
-- Possui painel administrativo para notícias, prestação de contas, doações, voluntários e mensagens.
+Aplicação web com frontend Vite, API Express, PostgreSQL e autenticação Keycloak. Este guia cobre a execução integrada e os testes manuais. Detalhes da API ficam em [backend/README.md](backend/README.md).
 
 ## Requisitos
 
-- Node.js 20.19+ na série 20 ou 22.12+
-- Docker e Docker Compose
-- Git
+- Node.js 20.19+ ou 22.12+, com npm
+- Docker com Docker Compose v2
 
-## Como rodar do zero
+## Executar e testar
 
-1. Clone o repositório.
+1. Instale as dependências e crie o arquivo de ambiente:
+
+   ```bash
+   npm ci
+   cp .env.example .env
+   ```
+
+   No PowerShell, use `Copy-Item .env.example .env`.
+
+2. Em `.env`, defina senhas para `KC_BOOTSTRAP_ADMIN_PASSWORD` e `KEYCLOAK_APP_ADMIN_PASSWORD`. A importação inicial cria `pelu.ciaqxd@gmail.com` como administrador no realm `pelucia`. A senha do administrador é local e não deve ser enviada ao Git.
+
+3. Inicie PostgreSQL e Keycloak:
+
+   ```bash
+   npm run infra:up
+   ```
+
+   Aguarde os serviços ficarem saudáveis com `docker compose ps`.
+
+4. Abra dois terminais na raiz do projeto. Inicie a API em um:
+
+   ```bash
+   npm run dev:backend
+   ```
+
+   Inicie o frontend no outro:
+
+   ```bash
+   npm run dev:frontend
+   ```
+
+5. Acesse [http://localhost:5173](http://localhost:5173). No login, use a conta administradora criada no realm `pelucia`:
+
+   - E-mail: `pelu.ciaqxd@gmail.com`
+   - Senha: o valor de `KEYCLOAK_APP_ADMIN_PASSWORD` no `.env`.
+
+   O realm existente preserva os usuários no volume do Docker. Em um computador novo, configure as duas senhas no `.env` antes de iniciar a infraestrutura para criar a conta.
+
+## O que conferir
+
+- Páginas públicas: início, notícias, ajudar, sobre e inscrição de voluntariado.
+- Administração: notícias, prestação de contas, mensagens e inscrições.
+- Voluntário: perfil, escala, dados de contato e troca de senha, quando houver uma conta de voluntário no realm.
+- API local: abra [http://localhost:3000/api/noticias](http://localhost:3000/api/noticias).
+- Build de produção: execute `npm run build`.
+- E-mail de aprovação ou recusa: configure SMTP e as variáveis de provisionamento descritas em [backend/README.md](backend/README.md#e-mails-de-voluntariado). Sem essa configuração, a fila de mensagens não é processada.
+
+## Encerrar
+
+Pare os processos da API e do frontend com Ctrl+C e execute:
 
 ```bash
-git clone https://github.com/Daniel-jacodev/PeluCIA.git
-cd PeluCIA
+npm run infra:down
 ```
 
-2. Instale as dependências.
+Os volumes do PostgreSQL e do Keycloak são preservados.
 
-```bash
-npm ci
-```
+## Estrutura
 
-3. Crie o arquivo `.env` a partir do exemplo.
-
-```bash
-cp .env.example .env
-```
-
-Para habilitar o painel, preencha `ADMIN_EMAIL`, `ADMIN_PASSWORD` e `ADMIN_TOKEN_SECRET` no `.env`. Gere o segredo com `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`.
-Para habilitar o acesso de voluntários, preencha também `VOLUNTARIO_EMAIL` e `VOLUNTARIO_PASSWORD`.
-
-4. Suba a infraestrutura local.
-
-```bash
-npm run infra:up
-```
-
-Isso sobe:
-
-- PostgreSQL em `localhost:5434`
-
-5. Inicie o backend.
-
-```bash
-npm run dev:backend
-```
-
-6. Em outro terminal, inicie o frontend.
-
-```bash
-npm run dev:frontend
-```
-
-7. Abra o sistema.
-
-- Frontend: `http://localhost:5173`
-- Backend: `http://localhost:3000`
-
-## Scripts
-
-- `npm run dev`: inicia o frontend Vite.
-- `npm run dev:frontend`: inicia o frontend Vite.
-- `npm run dev:backend`: inicia o backend com watch mode.
-- `npm start`: inicia o backend sem watch mode.
-- `npm run build`: gera o build de produção do frontend.
-- `npm run db:up`: sobe apenas o PostgreSQL.
-- `npm run infra:up`: sobe o PostgreSQL.
-- `npm run db:down`: derruba a infraestrutura Docker.
-- `npm run infra:down`: derruba a infraestrutura Docker.
-
-## Estrutura do projeto
-
-```txt
-backend/            API Express, regras de negócio e acesso ao PostgreSQL
+```text
 src/                Frontend Vite
+backend/            API Express e banco de dados
 public/             Imagens e arquivos públicos
-docs/               Documentação do sistema
-docker-compose.yml  Infra local com PostgreSQL
+infra/keycloak/     Realm e tema de autenticação
+docs/               Documentação complementar
 ```
-
-## Acesso administrativo
-
-1. Abra `http://localhost:5173/login`
-2. Entre com o e-mail e senha definidos em `.env`
-3. Você será redirecionado para `/admin`
-
-O painel administrativo possui:
-
-- cadastro e exclusão de notícias
-- cadastro de movimentações financeiras
-- cadastro dos dados de doação
-- cadastro e visualização das solicitações de voluntariado
-- visualização das mensagens de contato recebidas
-
-## Integrações principais
-
-- Notícias: `GET /api/noticias`
-- Contato da home: `POST /api/contato`
-- Mensagens no admin: `GET /api/contato`
-- Voluntariado: `POST /api/voluntarios`
-- Prestação de contas: `GET /api/contas`
-- Dados de doação: `GET /api/doacoes`
-- Admin de doação: `PUT /api/doacoes`
-
-## Observações importantes
-
-- As mensagens de contato ficam salvas no banco e aparecem na aba `Mensagens` do painel administrativo.
-- A página `Ajudar` consome os dados reais de doação e contas do banco.
-- A página `Notícias` e a home consultam as notícias no banco pela API.
-
-## Problemas comuns
-
-- Se o backend não subir, confira se o PostgreSQL está rodando e se o `.env` está correto.
-- Se o frontend não conseguir acessar a API, confirme `VITE_API_BASE_URL=http://localhost:3000`.

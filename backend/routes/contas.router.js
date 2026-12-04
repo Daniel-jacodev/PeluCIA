@@ -4,11 +4,11 @@ import {
   deletarContaPrestacaoController,
   listarContasPrestacaoController,
 } from '../controllers/contas.controller.js';
-import { exigirAdmin } from '../middlewares/auth.middleware.js';
+import { autenticarSeInformado, exigirAdmin } from '../middlewares/auth.middleware.js';
 
 const router = Router();
 
-router.get('/', listarContasPrestacaoController);
+router.get('/', autenticarSeInformado, listarContasPrestacaoController);
 router.post('/', exigirAdmin, criarContaPrestacaoController);
 router.delete('/:id', exigirAdmin, deletarContaPrestacaoController);
 

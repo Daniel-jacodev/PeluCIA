@@ -64,18 +64,56 @@ function parseSchedule(value) {
 
 function applyRequest(path, { method = 'GET', data } = {}) {
   if (!import.meta.env.DEV) return fail();
+  if (method === 'GET' && ['/api/contato', '/api/doacoes'].includes(path)) {
+    return copy(records[path] ?? fixtures[path]);
+  }
   if (method === 'GET' && Object.hasOwn(records, path)) {
     const items = copy(records[path]);
     return path === '/api/contas' ? items.sort((a, b) => b.data.localeCompare(a.data) || b.id - a.id) : items;
   }
+  if (method === 'PUT' && path === '/api/doacoes') {
+    const { pixChave, pixFavorecido, banco, agencia, conta, instituicao, observacaoTransferencia } = data;
+    if ([pixChave, pixFavorecido, banco, agencia, conta, instituicao].some((value) => !clean(value))) {
+      throw new Error('Todos os campos principais de doação são obrigatórios.');
+    }
+    const updated = {
+      pix_chave: clean(pixChave), pix_favorecido: clean(pixFavorecido),
+      banco: clean(banco), agencia: clean(agencia), conta: clean(conta),
+      instituicao: clean(instituicao), observacao_transferencia: clean(observacaoTransferencia),
+    };
+    records[path] = updated;
+    return copy(updated);
+  }
   if (method === 'POST' && ['/api/noticias', '/api/contas'].includes(path)) {
     if (path === '/api/noticias' && records[path].some((item) => item.titulo === data.titulo)) throw new Error('Título de notícia já cadastrado.');
     const item = { ...copy(data), id: nextId(path), criado_em: new Date().toISOString() };
+    if (path === '/api/noticias') item.autor ??= 'Equipe PeluCIA';
     if (path === '/api/contas') item.valor = Number(Number(item.valor).toFixed(2));
     records[path].unshift(item);
     return copy(item);
   }
-  const deletion = path.match(/^\/api\/(noticias|contas)\/(\d+)$/);
+  const newsId = path.match(/^\/api\/noticias\/(\d+)$/)?.[1];
+  if (method === 'PUT' && newsId) {
+    const items = records['/api/noticias'];
+    const item = items.find((entry) => entry.id === Number(newsId));
+    if (!item) throw new Error('Notícia não encontrada.');
+    if (items.some((entry) => entry.id !== item.id && entry.titulo === data.titulo)) {
+      throw new Error('Título de notícia já cadastrado.');
+    }
+    Object.assign(item, copy(data));
+    return copy(item);
+  }
+  const volunteerId = path.match(/^\/api\/voluntarios\/(\d+)$/)?.[1];
+  if (method === 'PATCH' && volunteerId) {
+    const item = findVolunteer(volunteerId);
+    const { status, horarios, tarefas } = data;
+    const updates = { status };
+    if (horarios !== undefined) updates.horarios = parseSchedule(horarios);
+    if (tarefas !== undefined) updates.tarefas = clean(tarefas);
+    Object.assign(item, updates);
+    return copy(item);
+  }
+  const deletion = path.match(/^\/api\/(noticias|contas|voluntarios|contato)\/(\d+)$/);
   if (method === 'DELETE' && deletion) {
     const key = `/api/${deletion[1]}`;
     const index = records[key].findIndex((item) => item.id === Number(deletion[2]));
@@ -88,29 +126,6 @@ function applyRequest(path, { method = 'GET', data } = {}) {
 
 function applyAction(action, data = {}) {
   if (!import.meta.env.DEV) return fail();
-  if (action === 'news.update') {
-    const item = records['/api/noticias'].find((entry) => entry.id === Number(data.id));
-    if (!item) throw new Error('Notícia não encontrada.');
-    if (records['/api/noticias'].some((entry) => entry.id !== item.id && entry.titulo === data.values.titulo)) throw new Error('Título de notícia já cadastrado.');
-    Object.assign(item, copy(data.values));
-    return copy(item);
-  }
-  if (action === 'volunteer.save') {
-    const item = findVolunteer(data.id);
-    const horarios = parseSchedule(data.horarios);
-    Object.assign(item, { status: 'aprovado', horarios, tarefas: clean(data.tarefas) });
-    return copy(item);
-  }
-  if (action === 'volunteer.deny') {
-    const item = findVolunteer(data.id);
-    item.status = 'negado';
-    return copy(item);
-  }
-  if (action === 'volunteer.remove') {
-    findVolunteer(data.id);
-    records['/api/voluntarios'] = records['/api/voluntarios'].filter((item) => item.id !== Number(data.id));
-    return null;
-  }
   if (action === 'profile.read') {
     return copy(records['/api/voluntarios'].find((item) => item.id === personalId) || null);
   }
@@ -130,11 +145,6 @@ function applyAction(action, data = {}) {
     item.horarios = (item.horarios || []).filter((slot) => slot.dia !== dia && slot.dia !== data.previousDay);
     item.horarios.push({ dia, data: data.data, turno: data.turno, inicio: data.inicio, fim: data.fim });
     item.horarios.sort((a, b) => days.indexOf(a.dia) - days.indexOf(b.dia));
-    return copy(item);
-  }
-  if (action === 'profile.tasks') {
-    const item = findVolunteer();
-    item.tarefas = clean(data.tarefas);
     return copy(item);
   }
   if (action === 'conversation.read') return copy(conversations.get(data.key) || []);

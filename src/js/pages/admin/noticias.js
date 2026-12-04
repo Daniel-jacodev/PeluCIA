@@ -2,7 +2,7 @@
 import { pageHeading, state, announceSuccess } from '../../components/managementShell.js';
 import { openModal, modalActions, modalFeedback, feedbackSlot } from '../../components/modal.js';
 import { escaparHTML as esc, lerFoto } from '../../utils/management.js';
-import { adminRequest, usesLocalData, safeImage, localAction } from '../../services/adminApi.js';
+import { adminRequest, safeImage } from '../../services/adminApi.js';
 
 const longDate = (value) => new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(value));
 
@@ -38,19 +38,19 @@ export function initNewsManagement() {
 
   function newsModal(item) {
     const editing = Boolean(item);
-    const demo = usesLocalData();
     const dialog = openModal({
       title: `${icon('plus')}${editing ? 'Editar Notícia' : 'Nova Notícia'}`,
-      description: editing ? 'Confira os dados da publicação.' : 'Preencha os campos para publicar uma nova notícia.',
+      description: editing ? 'Atualize os dados da publicação.' : 'Preencha os campos para publicar uma nova notícia.',
       className: 'g-news-modal',
       content: `<form class="g-form" data-news-form>
         <label>Título *<input name="titulo" placeholder="Título da notícia" value="${esc(item?.titulo || '')}" maxlength="255" required></label>
         <label>Data *<input name="data" type="date" aria-label="Data da notícia" value="${esc(item?.data?.slice(0, 10) || '')}" required></label>
-        <label>Autor *<input name="autor" value="${esc(item?.autor || 'Equipe PeluCIA')}" ${demo ? '' : 'readonly'} required></label>
-        <label>URL da imagem<input name="foto" type="url" placeholder="https://..." value="${esc(/^https?:/.test(item?.foto || '') ? item.foto : '')}"><small>Deixe em branco para usar a imagem padrão.</small></label>
+        <label>Autor<input name="autor" maxlength="255" value="${esc(editing ? item.autor : 'Equipe PeluCIA')}"></label>
+        <label>Categoria *<input name="tipo" maxlength="80" value="${esc(item?.tipo || 'Evento')}" required></label>
+        <label>URL da imagem<input name="foto" type="url" placeholder="https://..." value="${esc(/^https?:/i.test(item?.foto || '') ? item.foto : '')}"><small>${editing ? 'Deixe em branco para manter a imagem atual.' : 'Deixe em branco para usar a imagem padrão.'}</small></label>
         <label>Resumo * <span class="g-label-muted">(exibido na listagem)</span><textarea name="resumo" placeholder="Breve descrição da notícia..." rows="2" required>${esc(item?.resumo || '')}</textarea></label>
-        <label>Conteúdo completo * <span class="g-label-muted">(suporta HTML simples)</span><textarea class="g-code-input" name="noticia" placeholder="&lt;p&gt;Texto da notícia...&lt;/p&gt;&#10;&lt;h3&gt;Subtítulo&lt;/h3&gt;&#10;&lt;p&gt;Mais texto...&lt;/p&gt;" rows="3" required>${esc(item?.noticia || '')}</textarea></label>
-        ${!demo ? `<details class="g-extra-fields"><summary>Categoria e arquivo de imagem</summary><label>Categoria *<input name="tipo" maxlength="80" value="${esc(item?.tipo || '')}" placeholder="Ex: Evento" required></label><label>Selecionar imagem do dispositivo<input name="arquivo" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label></details>` : ''}
+        <label>Conteúdo completo *<textarea name="noticia" placeholder="Texto da notícia" rows="3" required>${esc(item?.noticia || '')}</textarea></label>
+        <details class="g-extra-fields"><summary>Enviar uma imagem do dispositivo</summary><label>Arquivo de imagem<input name="arquivo" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label></details>
         ${feedbackSlot()}${modalActions(editing ? 'Salvar' : 'Publicar Notícia', { plus: !editing })}
       </form>`,
     });
@@ -65,16 +65,17 @@ export function initNewsManagement() {
       const button = form.querySelector('[type="submit"]');
       button.disabled = true;
       try {
-        const data = Object.fromEntries(['titulo', 'data', 'resumo', 'noticia'].map((key) => [key, String(fields.get(key) || '').trim()]));
-        data.tipo = demo ? item?.tipo || 'Evento' : String(fields.get('tipo') || '').trim();
+        const data = Object.fromEntries(['titulo', 'data', 'resumo', 'noticia', 'tipo'].map((key) => [key, String(fields.get(key) || '').trim()]));
         if (Object.values(data).some((value) => !value)) throw new Error('Preencha todos os campos obrigatórios.');
-        data.foto = file?.size ? await lerFoto(file) : fields.get('foto') || item?.foto || '/images/noticias/noticia-1.webp';
-        if (demo) {
-          data.autor = String(fields.get('autor') || '').trim();
-          if (!data.autor) throw new Error('Informe o autor da notícia.');
-        }
-        if (editing) await localAction('news.update', { id: item.id, values: data });
-        else await adminRequest('/api/noticias', { method: 'POST', data, signal: controller.signal });
+        const imageUrl = String(fields.get('foto') || '').trim();
+        data.foto = file?.size ? await lerFoto(file) : imageUrl || item?.foto || '/images/noticias/noticia-1.webp';
+        const author = String(fields.get('autor') || '').trim();
+        if (author) data.autor = author;
+        await adminRequest(editing ? `/api/noticias/${item.id}` : '/api/noticias', {
+          method: editing ? 'PUT' : 'POST',
+          data,
+          signal: controller.signal,
+        });
         if (!root.isConnected) return;
         if (dialog.isConnected) dialog.close();
         await load(); announceSuccess(root, editing ? 'Alterações salvas com sucesso!' : 'Notícia publicada com sucesso!');
@@ -87,10 +88,15 @@ export function initNewsManagement() {
     if (event.target.closest('[data-new-news]')) newsModal();
     if (event.target.closest('[data-retry]')) load();
     const edit = event.target.closest('[data-edit-news]');
-    if (edit) newsModal(records.find((item) => String(item.id) === edit.dataset.editNews));
+    if (edit) {
+      const item = records.find((record) => String(record.id) === edit.dataset.editNews);
+      if (item) newsModal(item);
+      return;
+    }
     const remove = event.target.closest('[data-delete-news]');
     if (!remove) return;
     const item = records.find((record) => String(record.id) === remove.dataset.deleteNews);
+    if (!item) return;
     const dialog = openModal({ title: 'Excluir notícia', description: 'Esta ação remove a publicação do site.', content: `<form><p>${esc(item.titulo)}</p>${feedbackSlot()}${modalActions('Excluir')}</form>` });
     dialog.querySelector('form').addEventListener('submit', async (submit) => {
       submit.preventDefault();

@@ -48,47 +48,11 @@ export function renderAjudarPage() {
 
       <div class="conteudos-abas">
         <div class="conteudo conteudo-pix">
-          <h2>Doação via PIX</h2>
-          <p>Forma mais rápida e prática de ajudar</p>
-          <p class="rotulo-pix">Copie a chave pix e doe:</p>
-          <div class="chave-pix">Chave PIX não cadastrada.</div>
-          <button type="button" class="botao-copiar" id="copiarPixButton">Copiar chave PIX</button>
-          <div class="favorecido">Favorecido: PeluCia - UFC Quixadá</div>
+          <p role="status">Carregando dados de doação…</p>
         </div>
 
         <div class="conteudo conteudo-transferencia">
-          <div class="icone-titulo" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M3 21h18M5 18h14M6 10h12M12 3l8 5H4l8-5Z"/><path d="M7 10v8M12 10v8M17 10v8"/></svg>
-          </div>
-          <h2>Doação via Transferência Bancária</h2>
-          <p>Dados para depósito ou transferência</p>
-
-          <div class="dados-banco">
-            <div>
-              <span>Banco:</span>
-              <strong>Nu Pagamentos S.A. (0260)</strong>
-            </div>
-
-            <div>
-              <span>Agência:</span>
-              <strong>0001</strong>
-            </div>
-
-            <div>
-              <span>Conta:</span>
-              <strong>43847031-5</strong>
-            </div>
-
-            <div>
-              <span>Instituição:</span>
-              <strong>Nu Pagamentos S.A. - Instituição de Pagamento</strong>
-            </div>
-          </div>
-
-          <div class="dica">
-            <span class="dica-icone" aria-hidden="true">💡</span>
-            <span><strong>Dica:</strong> Após realizar a transferência, envie o comprovante para nosso e-mail <strong>pelu.ciaqxd@gmail.com</strong> para que possamos registrar sua contribuição.</span>
-          </div>
+          <p role="status">Carregando dados de doação…</p>
         </div>
 
         <div class="conteudo conteudo-contas">

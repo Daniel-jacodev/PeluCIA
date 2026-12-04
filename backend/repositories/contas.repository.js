@@ -1,20 +1,22 @@
 import pool from '../config/db.js';
 
+const camposPublicos = 'id, tipo, descricao, valor, data, criado_em';
+
 export async function criarContaPrestacao(dados) {
-  const { tipo, descricao, valor, data } = dados;
+  const { tipo, descricao, valor, data, observacoes } = dados;
   const result = await pool.query(
-    `INSERT INTO contas_prestacao (tipo, descricao, valor, data)
-     VALUES ($1, $2, $3, $4)
-     RETURNING id, tipo, descricao, valor, data, criado_em`,
-    [tipo, descricao, valor, data]
+    `INSERT INTO contas_prestacao (tipo, descricao, valor, data, observacoes)
+     VALUES ($1, $2, $3, $4, $5)
+     RETURNING ${camposPublicos}, observacoes`,
+    [tipo, descricao, valor, data, observacoes]
   );
 
   return result.rows[0];
 }
 
-export async function listarContasPrestacao() {
+export async function listarContasPrestacao(incluirObservacoes = false) {
   const result = await pool.query(
-    `SELECT id, tipo, descricao, valor, data, criado_em
+    `SELECT ${camposPublicos}${incluirObservacoes ? ', observacoes' : ''}
      FROM contas_prestacao
      ORDER BY data DESC, id DESC`
   );

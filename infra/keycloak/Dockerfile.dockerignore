@@ -1,0 +1,6 @@
+**
+!infra/keycloak/themes/pelucia/**
+!src/css/global.css
+!src/css/voluntariado.css
+!src/css/responsivo.css
+!public/images/logos/logo-ii.png

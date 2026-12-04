@@ -1,4 +1,4 @@
-// Contas fictícias exclusivamente locais. Nunca gerar adminToken ou chamar APIs.
+// Contas fictícias exclusivas do modo local.
 const prefix = 'pelucia.dev.session.';
 const accounts = [
   { email: 'admin@pelucia.local', password: 'admin123', role: 'admin' },

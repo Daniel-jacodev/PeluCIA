@@ -28,8 +28,8 @@ export function renderVoluntarioPage() {
             </div>
 
             <div class="campo">
-              <label for="cpf">CPF *</label>
-              <input type="text" id="cpf" name="cpf" inputmode="numeric" required>
+              <label for="instagram">Instagram *</label>
+              <input type="text" id="instagram" name="instagram" placeholder="@seuusuario" maxlength="31" autocapitalize="none" spellcheck="false" required>
             </div>
           </div>
 
@@ -110,7 +110,7 @@ export function initVoluntarioPage() {
 
     const dados = {
       nome: document.getElementById("nome").value,
-      cpf: document.getElementById("cpf").value,
+      instagram: document.getElementById("instagram").value,
       email: document.getElementById("email").value,
       telefone: document.getElementById("telefone").value,
       idade: Number.parseInt(document.getElementById("idade").value, 10),

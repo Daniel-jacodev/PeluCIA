@@ -1,0 +1,71 @@
+{
+  "realm": "pelucia",
+  "displayName": "PeluCIA",
+  "enabled": true,
+  "loginTheme": "pelucia",
+  "resetPasswordAllowed": true,
+  "internationalizationEnabled": true,
+  "supportedLocales": ["pt-BR"],
+  "defaultLocale": "pt-BR",
+  "rememberMe": true,
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "bruteForceProtected": true,
+  "roles": {
+    "realm": [
+      { "name": "admin", "description": "Administra as operações do PeluCIA" },
+      { "name": "voluntario", "description": "Acessa a própria área de voluntário" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "pelucia-web",
+      "name": "PeluCIA Web",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "${KEYCLOAK_FRONTEND_URL}/login",
+        "${KEYCLOAK_FRONTEND_URL}/admin",
+        "${KEYCLOAK_FRONTEND_URL}/admin/noticias",
+        "${KEYCLOAK_FRONTEND_URL}/admin/contas",
+        "${KEYCLOAK_FRONTEND_URL}/admin/mensagens",
+        "${KEYCLOAK_FRONTEND_URL}/admin/voluntarios",
+        "${KEYCLOAK_FRONTEND_URL}/area-voluntario"
+      ],
+      "webOrigins": ["${KEYCLOAK_FRONTEND_URL}"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "${KEYCLOAK_FRONTEND_URL}/login"
+      },
+      "protocolMappers": [
+        {
+          "name": "Audiência da API PeluCIA",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "pelucia-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "${KEYCLOAK_APP_ADMIN_EMAIL}",
+      "email": "${KEYCLOAK_APP_ADMIN_EMAIL}",
+      "firstName": "Administração",
+      "lastName": "PeluCIA",
+      "enabled": true,
+      "realmRoles": ["admin"],
+      "credentials": [{ "type": "password", "value": "${KEYCLOAK_APP_ADMIN_PASSWORD}", "temporary": false }]
+    }
+  ]
+}

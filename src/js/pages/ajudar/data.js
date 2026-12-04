@@ -6,7 +6,7 @@ import {
   renderizarTransferencia,
   atualizarSaldoDestaque,
 } from "./renderers.js";
-import { API_CONTAS_URL, API_DOACOES_URL, DOACOES_PADRAO } from "./shared.js";
+import { API_CONTAS_URL, API_DOACOES_URL } from "./shared.js";
 
 const CONTAS_EXEMPLO = [
   {
@@ -63,34 +63,41 @@ export async function carregarDadosAjudar() {
     return;
   }
 
-  pixConteudo.innerHTML = renderizarPix(DOACOES_PADRAO);
-  transferenciaConteudo.innerHTML = renderizarTransferencia(DOACOES_PADRAO);
-  configurarBotaoCopiarPix();
+  await Promise.all([
+    carregarDoacoes(pixConteudo, transferenciaConteudo),
+    carregarContas(resumoContainer, historicoContainer),
+  ]);
+}
 
+async function carregarDoacoes(pixConteudo, transferenciaConteudo) {
   try {
-    const [respostaContas, respostaDoacoes] = await Promise.all([
-      fetch(API_CONTAS_URL),
-      fetch(API_DOACOES_URL),
-    ]);
-    const resultadoContas = await respostaContas.json();
-    const resultadoDoacoes = await respostaDoacoes.json();
-
-    if (!respostaContas.ok || !resultadoContas.sucesso) {
-      throw new Error(resultadoContas.message || "Erro ao buscar contas.");
+    const resposta = await fetch(API_DOACOES_URL, { cache: "no-store" });
+    const resultado = await resposta.json();
+    if (!resposta.ok || !resultado.sucesso) {
+      throw new Error("Erro ao buscar dados de doação.");
     }
-
-    if (!respostaDoacoes.ok || !resultadoDoacoes.sucesso) {
-      throw new Error(resultadoDoacoes.message || "Erro ao buscar dados de doação.");
-    }
-
-    const contas = resultadoContas.data;
-    const doacoes = resultadoDoacoes.data;
-    const resumo = calcularResumo(contas);
-
-    pixConteudo.innerHTML = renderizarPix(doacoes);
+    if (!pixConteudo.isConnected) return;
+    pixConteudo.innerHTML = renderizarPix(resultado.data);
+    transferenciaConteudo.innerHTML = renderizarTransferencia(resultado.data);
     configurarBotaoCopiarPix();
+  } catch {
+    if (!pixConteudo.isConnected) return;
+    const indisponivel = '<p role="status">Dados de doação indisponíveis. Atualize a página para tentar novamente.</p>';
+    pixConteudo.innerHTML = indisponivel;
+    transferenciaConteudo.innerHTML = indisponivel;
+  }
+}
 
-    transferenciaConteudo.innerHTML = renderizarTransferencia(doacoes);
+async function carregarContas(resumoContainer, historicoContainer) {
+  try {
+    const resposta = await fetch(API_CONTAS_URL);
+    const resultado = await resposta.json();
+    if (!resposta.ok || !resultado.sucesso) {
+      throw new Error("Erro ao buscar contas.");
+    }
+    if (!resumoContainer.isConnected) return;
+    const contas = resultado.data;
+    const resumo = calcularResumo(contas);
     resumoContainer.innerHTML = renderizarResumo(resumo);
     atualizarSaldoDestaque(resumo, contas);
 
@@ -101,12 +108,10 @@ export async function carregarDadosAjudar() {
     }
 
     historicoContainer.innerHTML = renderizarHistorico(contas);
-  } catch (erro) {
+  } catch {
+    if (!resumoContainer.isConnected) return;
     resumoContainer.innerHTML = renderizarResumo(RESUMO_EXEMPLO);
     historicoContainer.innerHTML = renderizarHistorico(CONTAS_EXEMPLO);
-    pixConteudo.innerHTML = renderizarPix(DOACOES_PADRAO);
-    configurarBotaoCopiarPix();
-    transferenciaConteudo.innerHTML = renderizarTransferencia(DOACOES_PADRAO);
     const saldoTopo = document.getElementById("saldoAtualCaixa");
     if (saldoTopo) {
       saldoTopo.textContent = "Indisponível";

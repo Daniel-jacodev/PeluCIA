@@ -10,7 +10,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "db:up": "docker compose up -d postgres",
-    "infra:up": "docker compose up -d postgres",
+    "infra:up": "docker compose up -d --wait",
+    "infra:volunteer-email": "node infra/keycloak/configure-volunteer-provisioner.mjs",
     "db:down": "docker compose down",
     "infra:down": "docker compose down",
     "dev:backend": "node --watch backend/index.js",
@@ -20,6 +21,9 @@
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
+    "jose": "^6.2.19",
+    "keycloak-js": "^26.2.5",
+    "nodemailer": "^10.6.3",
     "pg": "^8.21.0"
   },
   "devDependencies": {
